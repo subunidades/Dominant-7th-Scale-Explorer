@@ -395,6 +395,7 @@
       </label>
       <button id="playScaleBtn" class="primary" type="button">Play Scale</button>
       <button id="playChordBtn" type="button">Play Dominant 7th</button>
+      <button id="resolveBtn" type="button">Resolve to I</button>
       <button id="stopAudioBtn" type="button">Stop</button>
     </section>
 
@@ -414,7 +415,7 @@
     </section>
 
     <p class="shortcuts-hint">
-      Shortcuts: <strong>Space</strong> Play/Stop Scale · <strong>C</strong> Dominant 7th · <strong>Esc</strong> Stop · <strong>1–5</strong> Switch Scale
+      Shortcuts: <strong>Space</strong> Play/Stop Scale · <strong>C</strong> Dominant 7th · <strong>R</strong> Resolve to I · <strong>Esc</strong> Stop · <strong>1–5</strong> Switch Scale
     </p>
   </div>
 
@@ -744,6 +745,33 @@
       });
     }
 
+    function resolveToTonic() {
+      audio.stopAll();
+      audio.isPlayingSequence = true;
+
+      const domRootMidi = 60 + state.rootPc;
+      const domDur = 0.75;
+      const resolveDelaySec = 0.78;
+      const tonicDur = 1.25;
+      const tonicRootMidi = domRootMidi + 7;
+
+      const ctx = audio.ensureContext();
+      const baseTime = ctx ? ctx.currentTime + 0.02 : null;
+
+      [0, 4, 7, 10].forEach(semi => {
+        audio.playMidiAt(domRootMidi + semi, domDur, baseTime, 0);
+      });
+
+      const resolveWhen = baseTime !== null ? baseTime + resolveDelaySec : null;
+      [0, 4, 7, 11].forEach(semi => {
+        audio.playMidiAt(tonicRootMidi + semi, tonicDur, resolveWhen, resolveDelaySec);
+      });
+
+      audio.schedule(() => {
+        audio.isPlayingSequence = false;
+      }, resolveDelaySec + tonicDur);
+    }
+
     function renderTabs() {
       const wrap = document.getElementById("scaleTabs");
       wrap.innerHTML = "";
@@ -812,7 +840,6 @@
       const whiteStep = 56;
       let whiteIndex = 0;
 
-      // Two full octaves: MIDI 60 (C4) through MIDI 84 (C6)
       for (let midi = 60; midi <= 84; midi++) {
         const pc = midi % 12;
         const octave = Math.floor(midi / 12) - 1;
@@ -848,6 +875,7 @@
 
     document.getElementById("playScaleBtn").addEventListener("click", playCurrentScale);
     document.getElementById("playChordBtn").addEventListener("click", playDominant7th);
+    document.getElementById("resolveBtn").addEventListener("click", resolveToTonic);
     document.getElementById("stopAudioBtn").addEventListener("click", () => audio.stopAll());
 
     window.addEventListener("keydown", e => {
@@ -863,6 +891,8 @@
         }
       } else if (e.key.toLowerCase() === "c") {
         playDominant7th();
+      } else if (e.key.toLowerCase() === "r") {
+        resolveToTonic();
       } else if (e.key === "Escape") {
         audio.stopAll();
       } else if (/^[1-5]$/.test(e.key)) {
