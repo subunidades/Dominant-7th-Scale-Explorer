@@ -61,6 +61,20 @@
       font-size: 0.95rem;
     }
 
+    .audio-status {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .audio-status.fallback {
+      color: var(--gold);
+      border-color: rgba(255, 184, 77, 0.4);
+    }
+
     .controls {
       display: flex;
       flex-wrap: wrap;
@@ -183,10 +197,17 @@
       min-width: 78px;
       text-align: center;
       cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
     }
 
     .note-pill:hover {
       border-color: var(--accent);
+    }
+
+    .note-pill.playing {
+      border-color: var(--gold);
+      background: rgba(255, 184, 77, 0.18);
+      transform: translateY(-2px);
     }
 
     .note-pill .deg {
@@ -217,7 +238,7 @@
     .piano {
       position: relative;
       height: 170px;
-      width: 672px; /* 12 white keys * 56px */
+      width: 672px;
       margin: 0 auto;
       user-select: none;
     }
@@ -251,6 +272,10 @@
       box-shadow: inset 0 -6px 0 var(--accent);
     }
 
+    .key-white.playing {
+      background: var(--gold);
+    }
+
     .key-black {
       position: absolute;
       top: 0;
@@ -281,6 +306,11 @@
       box-shadow: inset 0 -5px 0 var(--gold);
     }
 
+    .key-black.playing {
+      background: var(--gold);
+      color: #111;
+    }
+
     .vibe {
       margin: 0;
       color: var(--muted);
@@ -294,6 +324,7 @@
         <h1>7-Note Dominant Scale Explorer</h1>
         <p class="subtitle">Pick a root, switch scales, click keys or notes to hear them.</p>
       </div>
+      <div id="audioStatus" class="audio-status">Audio: Ready</div>
     </header>
 
     <section class="controls" aria-label="Scale controls">
@@ -303,6 +334,7 @@
       </label>
       <button id="playScaleBtn" class="primary" type="button">Play Scale</button>
       <button id="playChordBtn" type="button">Play Dominant 7th</button>
+      <button id="stopAudioBtn" type="button">Stop</button>
     </section>
 
     <section class="scale-tabs" id="scaleTabs" aria-label="Scale selector"></section>
@@ -385,31 +417,164 @@
       scaleId: "altered"
     };
 
-    let audioCtx = null;
-    function getAudio() {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new Ctx();
+    const statusEl = document.getElementById("audioStatus");
+
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.activeNodes = new Set();
+        this.timers = new Set();
+        this.usingFallback = false;
       }
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      return audioCtx;
+
+      setStatus(text, isFallback = false) {
+        statusEl.textContent = text;
+        statusEl.classList.toggle("fallback", isFallback);
+      }
+
+      ensureContext() {
+        if (this.ctx && this.ctx.state === "closed") {
+          this.ctx = null;
+          this.masterGain = null;
+        }
+
+        if (!this.ctx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) {
+            this.usingFallback = true;
+            this.setStatus("Audio: Visual Fallback", true);
+            return null;
+          }
+
+          try {
+            this.ctx = new Ctx();
+            const compressor = this.ctx.createDynamicsCompressor();
+            compressor.threshold.value = -12;
+            compressor.ratio.value = 6;
+
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = 0.85;
+
+            this.masterGain.connect(compressor);
+            compressor.connect(this.ctx.destination);
+            this.usingFallback = false;
+            this.setStatus("Audio: Web Audio Active", false);
+          } catch (err) {
+            this.usingFallback = true;
+            this.setStatus("Audio: Visual Fallback", true);
+            return null;
+          }
+        }
+
+        if (this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+
+        return this.ctx;
+      }
+
+      pulseVisual(midi, durationSec = 0.35, delaySec = 0) {
+        const startMs = Math.max(0, delaySec * 1000);
+        const endMs = startMs + Math.max(80, durationSec * 1000);
+
+        const t1 = window.setTimeout(() => {
+          document.querySelectorAll(`[data-midi="${midi}"]`).forEach(el => {
+            el.classList.add("playing");
+          });
+        }, startMs);
+
+        const t2 = window.setTimeout(() => {
+          document.querySelectorAll(`[data-midi="${midi}"]`).forEach(el => {
+            el.classList.remove("playing");
+          });
+        }, endMs);
+
+        this.timers.add(t1);
+        this.timers.add(t2);
+      }
+
+      triggerOscillator(ctx, freq, now, duration, peakGain, waveType = "triangle") {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = waveType;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peakGain, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain || ctx.destination);
+
+        this.activeNodes.add(osc);
+        this.activeNodes.add(gain);
+
+        osc.onended = () => {
+          this.activeNodes.delete(osc);
+          this.activeNodes.delete(gain);
+          try {
+            osc.disconnect();
+            gain.disconnect();
+          } catch (_) {}
+        };
+
+        osc.start(now);
+        osc.stop(now + duration + 0.03);
+      }
+
+      playMidi(midi, duration = 0.35, delay = 0) {
+        this.pulseVisual(midi, duration, delay);
+
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+
+        const freq = 440 * Math.pow(2, (midi - 69) / 12);
+        const now = ctx.currentTime + delay;
+
+        try {
+          // Primary voice + subtle redundant backup layer at low gain
+          this.triggerOscillator(ctx, freq, now, duration, 0.18, "triangle");
+          this.triggerOscillator(ctx, freq, now, duration, 0.035, "sine");
+        } catch (_) {
+          // Recreate context once if stale and retry primary voice
+          this.ctx = null;
+          const retryCtx = this.ensureContext();
+          if (retryCtx) {
+            try {
+              this.triggerOscillator(retryCtx, freq, retryCtx.currentTime, duration, 0.18, "triangle");
+            } catch (__) {
+              this.setStatus("Audio: Recovery Mode", true);
+            }
+          }
+        }
+      }
+
+      schedule(fn, delaySec) {
+        const id = window.setTimeout(() => {
+          this.timers.delete(id);
+          fn();
+        }, Math.max(0, delaySec * 1000));
+        this.timers.add(id);
+      }
+
+      stopAll() {
+        this.timers.forEach(id => window.clearTimeout(id));
+        this.timers.clear();
+
+        document.querySelectorAll(".playing").forEach(el => el.classList.remove("playing"));
+
+        this.activeNodes.forEach(node => {
+          try {
+            if (typeof node.stop === "function") node.stop();
+            if (typeof node.disconnect === "function") node.disconnect();
+          } catch (_) {}
+        });
+        this.activeNodes.clear();
+      }
     }
 
-    function playMidi(midi, duration = 0.35, delay = 0) {
-      const ctx = getAudio();
-      const now = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(440 * Math.pow(2, (midi - 69) / 12), now);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + duration + 0.02);
-    }
+    const audio = new AudioEngine();
 
     const rootSelect = document.getElementById("rootSelect");
     ROOTS.forEach(r => {
@@ -483,7 +648,7 @@
 
       info.querySelectorAll(".note-pill").forEach(pill => {
         pill.addEventListener("click", () => {
-          playMidi(Number(pill.dataset.midi), 0.4, 0);
+          audio.playMidi(Number(pill.dataset.midi), 0.4, 0);
         });
       });
     }
@@ -493,7 +658,6 @@
       piano.innerHTML = "";
       const activePcs = new Set(scalePitchClasses());
 
-      // One octave + octave root (13 semitones starting from C4 = 60)
       const whiteStep = 56;
       let whiteIndex = 0;
 
@@ -507,19 +671,21 @@
         if (!isBlack) {
           const el = document.createElement("div");
           el.className = "key-white" + (inScale ? " in-scale" : "") + (isRoot ? " root-key" : "");
+          el.dataset.midi = midi;
           el.style.left = `${whiteIndex * whiteStep}px`;
           el.textContent = NOTE_NAMES_FLAT[pc];
-          el.addEventListener("click", () => playMidi(midi, 0.4, 0));
+          el.addEventListener("click", () => audio.playMidi(midi, 0.4, 0));
           piano.appendChild(el);
           whiteIndex++;
         } else {
           const el = document.createElement("div");
           el.className = "key-black" + (inScale ? " in-scale" : "") + (isRoot ? " root-key" : "");
+          el.dataset.midi = midi;
           el.style.left = `${(whiteIndex - 1) * whiteStep + 38}px`;
           el.textContent = NOTE_NAMES_FLAT[pc];
           el.addEventListener("click", e => {
             e.stopPropagation();
-            playMidi(midi, 0.4, 0);
+            audio.playMidi(midi, 0.4, 0);
           });
           piano.appendChild(el);
         }
@@ -528,18 +694,27 @@
     }
 
     document.getElementById("playScaleBtn").addEventListener("click", () => {
+      audio.stopAll();
       const sc = currentScale();
       sc.intervals.forEach((semi, i) => {
-        playMidi(60 + state.rootPc + semi, 0.32, i * 0.18);
+        audio.schedule(() => {
+          audio.playMidi(60 + state.rootPc + semi, 0.32, 0);
+        }, i * 0.18);
       });
-      playMidi(60 + state.rootPc + 12, 0.5, sc.intervals.length * 0.18);
+      audio.schedule(() => {
+        audio.playMidi(60 + state.rootPc + 12, 0.5, 0);
+      }, sc.intervals.length * 0.18);
     });
 
     document.getElementById("playChordBtn").addEventListener("click", () => {
-      // Root, M3, P5, m7
+      audio.stopAll();
       [0, 4, 7, 10].forEach(semi => {
-        playMidi(60 + state.rootPc + semi, 0.9, 0);
+        audio.playMidi(60 + state.rootPc + semi, 0.9, 0);
       });
+    });
+
+    document.getElementById("stopAudioBtn").addEventListener("click", () => {
+      audio.stopAll();
     });
 
     function render() {
