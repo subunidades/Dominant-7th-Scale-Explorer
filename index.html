@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dominant 7th Scale Explorer</title>
+  <style>
+    :root {
+      --bg: #0e1015;
+      --panel: #161922;
+      --panel-2: #1e2330;
+      --text: #f3f5f8;
+      --muted: #9aa3b2;
+      --accent: #ff5a36;
+      --accent-soft: rgba(255, 90, 54, 0.16);
+      --gold: #ffb84d;
+      --border: #2a3040;
+      --white-key: #f8f9fb;
+      --white-key-active: #ff8a6b;
+      --black-key: #1b1e26;
+      --black-key-active: #ff5a36;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      border-radius: 12px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select, button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.06s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    select:hover, button:hover {
+      border-color: var(--accent);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background: #ff6c4c;
+    }
+
+    .scale-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+    }
+
+    .tab {
+      text-align: left;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .tab.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .tab-name {
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+
+    .tab-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .info-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .info-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: baseline;
+    }
+
+    .badge {
+      background: rgba(255, 184, 77, 0.14);
+      color: var(--gold);
+      border: 1px solid rgba(255, 184, 77, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .notes-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .note-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-width: 78px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .note-pill:hover {
+      border-color: var(--accent);
+    }
+
+    .note-pill .deg {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .note-pill .pitch {
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .note-pill .semi {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .piano-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      overflow-x: auto;
+    }
+
+    .piano {
+      position: relative;
+      height: 170px;
+      width: 672px; /* 12 white keys * 56px */
+      margin: 0 auto;
+      user-select: none;
+    }
+
+    .key-white {
+      position: absolute;
+      top: 0;
+      width: 54px;
+      height: 170px;
+      background: var(--white-key);
+      color: #111;
+      border: 1px solid #cbd2dc;
+      border-radius: 0 0 8px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 10px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      z-index: 1;
+    }
+
+    .key-white.in-scale {
+      background: var(--white-key-active);
+      border-color: var(--accent);
+    }
+
+    .key-white.root-key {
+      box-shadow: inset 0 -6px 0 var(--accent);
+    }
+
+    .key-black {
+      position: absolute;
+      top: 0;
+      width: 34px;
+      height: 104px;
+      background: var(--black-key);
+      color: #fff;
+      border: 1px solid #090b0f;
+      border-radius: 0 0 6px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 8px;
+      font-weight: 700;
+      font-size: 0.72rem;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .key-black.in-scale {
+      background: var(--black-key-active);
+      color: #fff;
+      border-color: #ff9c85;
+    }
+
+    .key-black.root-key {
+      box-shadow: inset 0 -5px 0 var(--gold);
+    }
+
+    .vibe {
+      margin: 0;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>7-Note Dominant Scale Explorer</h1>
+        <p class="subtitle">Pick a root, switch scales, click keys or notes to hear them.</p>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Scale controls">
+      <label>
+        Root
+        <select id="rootSelect"></select>
+      </label>
+      <button id="playScaleBtn" class="primary" type="button">Play Scale</button>
+      <button id="playChordBtn" type="button">Play Dominant 7th</button>
+    </section>
+
+    <section class="scale-tabs" id="scaleTabs" aria-label="Scale selector"></section>
+
+    <section class="info-card" id="scaleInfo"></section>
+
+    <section class="piano-wrap" aria-label="Interactive keyboard">
+      <div class="piano" id="piano"></div>
+    </section>
+  </div>
+
+  <script>
+    const ROOTS = [
+      { name: "C",  pc: 0 },
+      { name: "C#", pc: 1 },
+      { name: "D",  pc: 2 },
+      { name: "Eb", pc: 3 },
+      { name: "E",  pc: 4 },
+      { name: "F",  pc: 5 },
+      { name: "F#", pc: 6 },
+      { name: "G",  pc: 7 },
+      { name: "Ab", pc: 8 },
+      { name: "A",  pc: 9 },
+      { name: "Bb", pc: 10 },
+      { name: "B",  pc: 11 }
+    ];
+
+    const NOTE_NAMES_FLAT = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+
+    const SCALES = [
+      {
+        id: "mixolydian",
+        name: "Mixolydian",
+        rating: "6.5 / 10",
+        formula: "1 - 2 - 3 - 4 - 5 - 6 - ♭7",
+        intervals: [0, 2, 4, 5, 7, 9, 10],
+        degrees: ["1", "2", "3", "4", "5", "6", "♭7"],
+        vibe: "Classic driving rock, country, and straight-ahead V7 resolution."
+      },
+      {
+        id: "lydian-dom",
+        name: "Lydian Dominant",
+        rating: "8.5 / 10",
+        formula: "1 - 2 - 3 - ♯4 - 5 - 6 - ♭7",
+        intervals: [0, 2, 4, 6, 7, 9, 10],
+        degrees: ["1", "2", "3", "♯4", "5", "6", "♭7"],
+        vibe: "Sleek, cosmic lift—♯4 ditches the natural-4th avoid note for instant swagger."
+      },
+      {
+        id: "mixo-b6",
+        name: "Mixolydian ♭6",
+        rating: "7.5 / 10",
+        formula: "1 - 2 - 3 - 4 - 5 - ♭6 - ♭7",
+        intervals: [0, 2, 4, 5, 7, 8, 10],
+        degrees: ["1", "2", "3", "4", "5", "♭6", "♭7"],
+        vibe: "Moody, dramatic melodic-minor tension with a dark ♭13 pull."
+      },
+      {
+        id: "phrygian-dom",
+        name: "Phrygian Dominant",
+        rating: "9.0 / 10",
+        formula: "1 - ♭2 - 3 - 4 - 5 - ♭6 - ♭7",
+        intervals: [0, 1, 4, 5, 7, 8, 10],
+        degrees: ["1", "♭2", "3", "4", "5", "♭6", "♭7"],
+        vibe: "Fierce flamenco and Middle Eastern bite—that ♭2 to major 3 snap cuts right through."
+      },
+      {
+        id: "altered",
+        name: "Altered (Super Locrian)",
+        rating: "9.5 / 10",
+        formula: "1 - ♭2 - ♭3 - ♭4 - ♭5 - ♭6 - ♭7",
+        intervals: [0, 1, 3, 4, 6, 8, 10],
+        degrees: ["1", "♭2", "♭3", "♭4", "♭5", "♭6", "♭7"],
+        vibe: "Maximum high-voltage tension—every non-chord tone is altered to beg for resolution."
+      }
+    ];
+
+    let state = {
+      rootPc: 0,
+      scaleId: "altered"
+    };
+
+    let audioCtx = null;
+    function getAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playMidi(midi, duration = 0.35, delay = 0) {
+      const ctx = getAudio();
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(440 * Math.pow(2, (midi - 69) / 12), now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    const rootSelect = document.getElementById("rootSelect");
+    ROOTS.forEach(r => {
+      const opt = document.createElement("option");
+      opt.value = r.pc;
+      opt.textContent = r.name;
+      rootSelect.appendChild(opt);
+    });
+    rootSelect.addEventListener("change", e => {
+      state.rootPc = Number(e.target.value);
+      render();
+    });
+
+    function currentScale() {
+      return SCALES.find(s => s.id === state.scaleId) || SCALES[0];
+    }
+
+    function scalePitchClasses() {
+      const sc = currentScale();
+      return sc.intervals.map(semi => (state.rootPc + semi) % 12);
+    }
+
+    function renderTabs() {
+      const wrap = document.getElementById("scaleTabs");
+      wrap.innerHTML = "";
+      SCALES.forEach(sc => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab" + (sc.id === state.scaleId ? " active" : "");
+        btn.innerHTML = `
+          <span class="tab-name">${sc.name}</span>
+          <span class="tab-meta">Badass: ${sc.rating}</span>
+        `;
+        btn.addEventListener("click", () => {
+          state.scaleId = sc.id;
+          render();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderInfo() {
+      const sc = currentScale();
+      const rootObj = ROOTS.find(r => r.pc === state.rootPc);
+      const info = document.getElementById("scaleInfo");
+
+      const pillsHtml = sc.intervals.map((semi, idx) => {
+        const pc = (state.rootPc + semi) % 12;
+        const noteLabel = NOTE_NAMES_FLAT[pc];
+        const midi = 60 + state.rootPc + semi;
+        return `
+          <div class="note-pill" data-midi="${midi}" title="Click to play ${noteLabel}">
+            <span class="deg">Deg ${sc.degrees[idx]}</span>
+            <span class="pitch">${noteLabel}</span>
+            <span class="semi">+${semi} st</span>
+          </div>
+        `;
+      }).join("");
+
+      info.innerHTML = `
+        <div class="info-top">
+          <div>
+            <strong>${rootObj.name} ${sc.name}</strong>
+            <span style="color: var(--muted); margin-left: 8px;">${sc.formula}</span>
+          </div>
+          <span class="badge">Badassness: ${sc.rating}</span>
+        </div>
+        <p class="vibe">${sc.vibe}</p>
+        <div class="notes-strip">${pillsHtml}</div>
+      `;
+
+      info.querySelectorAll(".note-pill").forEach(pill => {
+        pill.addEventListener("click", () => {
+          playMidi(Number(pill.dataset.midi), 0.4, 0);
+        });
+      });
+    }
+
+    function renderPiano() {
+      const piano = document.getElementById("piano");
+      piano.innerHTML = "";
+      const activePcs = new Set(scalePitchClasses());
+
+      // One octave + octave root (13 semitones starting from C4 = 60)
+      const whiteStep = 56;
+      let whiteIndex = 0;
+
+      for (let offset = 0; offset <= 12; offset++) {
+        const pc = offset % 12;
+        const midi = 60 + offset;
+        const isBlack = [1, 3, 6, 8, 10].includes(pc);
+        const inScale = activePcs.has(pc);
+        const isRoot = pc === state.rootPc;
+
+        if (!isBlack) {
+          const el = document.createElement("div");
+          el.className = "key-white" + (inScale ? " in-scale" : "") + (isRoot ? " root-key" : "");
+          el.style.left = `${whiteIndex * whiteStep}px`;
+          el.textContent = NOTE_NAMES_FLAT[pc];
+          el.addEventListener("click", () => playMidi(midi, 0.4, 0));
+          piano.appendChild(el);
+          whiteIndex++;
+        } else {
+          const el = document.createElement("div");
+          el.className = "key-black" + (inScale ? " in-scale" : "") + (isRoot ? " root-key" : "");
+          el.style.left = `${(whiteIndex - 1) * whiteStep + 38}px`;
+          el.textContent = NOTE_NAMES_FLAT[pc];
+          el.addEventListener("click", e => {
+            e.stopPropagation();
+            playMidi(midi, 0.4, 0);
+          });
+          piano.appendChild(el);
+        }
+      }
+      piano.style.width = `${whiteIndex * whiteStep}px`;
+    }
+
+    document.getElementById("playScaleBtn").addEventListener("click", () => {
+      const sc = currentScale();
+      sc.intervals.forEach((semi, i) => {
+        playMidi(60 + state.rootPc + semi, 0.32, i * 0.18);
+      });
+      playMidi(60 + state.rootPc + 12, 0.5, sc.intervals.length * 0.18);
+    });
+
+    document.getElementById("playChordBtn").addEventListener("click", () => {
+      // Root, M3, P5, m7
+      [0, 4, 7, 10].forEach(semi => {
+        playMidi(60 + state.rootPc + semi, 0.9, 0);
+      });
+    });
+
+    function render() {
+      renderTabs();
+      renderInfo();
+      renderPiano();
+    }
+
+    render();
+  </script>
+</body>
+</html>
