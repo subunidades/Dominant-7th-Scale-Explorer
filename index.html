@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dominant 7th Scale Explorer</title>
   <style>
     :root {
@@ -315,6 +315,12 @@
       margin: 0;
       color: var(--muted);
     }
+
+    .shortcuts-hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -332,6 +338,14 @@
         Root
         <select id="rootSelect"></select>
       </label>
+      <label>
+        Voice Path
+        <select id="voiceSelect">
+          <option value="dual">Dual Synth (Triangle + Sine)</option>
+          <option value="warm">Warm Rhodes-ish (Sine + Soft Fifth)</option>
+          <option value="bite">Bite Lead (Sawtooth Filter + Triangle)</option>
+        </select>
+      </label>
       <button id="playScaleBtn" class="primary" type="button">Play Scale</button>
       <button id="playChordBtn" type="button">Play Dominant 7th</button>
       <button id="stopAudioBtn" type="button">Stop</button>
@@ -339,11 +353,15 @@
 
     <section class="scale-tabs" id="scaleTabs" aria-label="Scale selector"></section>
 
-    <section class="info-card" id="scaleInfo"></section>
+    <div class="info-card" id="scaleInfo"></div>
 
     <section class="piano-wrap" aria-label="Interactive keyboard">
       <div class="piano" id="piano"></div>
     </section>
+
+    <p class="shortcuts-hint">
+      Shortcuts: <strong>Space</strong> Play/Stop Scale · <strong>C</strong> Dominant 7th · <strong>Esc</strong> Stop · <strong>1–5</strong> Switch Scale
+    </p>
   </div>
 
   <script>
@@ -414,7 +432,8 @@
 
     let state = {
       rootPc: 0,
-      scaleId: "altered"
+      scaleId: "altered",
+      voicePath: "dual"
     };
 
     const statusEl = document.getElementById("audioStatus");
@@ -426,6 +445,7 @@
         this.activeNodes = new Set();
         this.timers = new Set();
         this.usingFallback = false;
+        this.isPlayingSequence = false;
       }
 
       setStatus(text, isFallback = false) {
@@ -494,7 +514,7 @@
         this.timers.add(t2);
       }
 
-      triggerOscillator(ctx, freq, now, duration, peakGain, waveType = "triangle") {
+      triggerVoice(ctx, freq, now, duration, peakGain, waveType = "triangle", cutoffHz = null) {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = waveType;
@@ -504,7 +524,19 @@
         gain.gain.linearRampToValueAtTime(peakGain, now + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
 
-        osc.connect(gain);
+        let tail = osc;
+        if (cutoffHz) {
+          const filter = ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(cutoffHz, now);
+          osc.connect(filter);
+          filter.connect(gain);
+          this.activeNodes.add(filter);
+          tail = filter;
+        } else {
+          osc.connect(gain);
+        }
+
         gain.connect(this.masterGain || ctx.destination);
 
         this.activeNodes.add(osc);
@@ -515,12 +547,26 @@
           this.activeNodes.delete(gain);
           try {
             osc.disconnect();
+            if (tail !== osc) tail.disconnect();
             gain.disconnect();
           } catch (_) {}
         };
 
         osc.start(now);
         osc.stop(now + duration + 0.03);
+      }
+
+      renderVoicePath(ctx, freq, now, duration, mode) {
+        if (mode === "warm") {
+          this.triggerVoice(ctx, freq, now, duration, 0.16, "sine");
+          this.triggerVoice(ctx, freq * Math.pow(2, 7 / 12), now, duration * 0.85, 0.025, "sine");
+        } else if (mode === "bite") {
+          this.triggerVoice(ctx, freq, now, duration, 0.11, "sawtooth", Math.min(4200, freq * 5));
+          this.triggerVoice(ctx, freq, now, duration, 0.1, "triangle");
+        } else {
+          this.triggerVoice(ctx, freq, now, duration, 0.18, "triangle");
+          this.triggerVoice(ctx, freq, now, duration, 0.035, "sine");
+        }
       }
 
       playMidi(midi, duration = 0.35, delay = 0) {
@@ -533,16 +579,13 @@
         const now = ctx.currentTime + delay;
 
         try {
-          // Primary voice + subtle redundant backup layer at low gain
-          this.triggerOscillator(ctx, freq, now, duration, 0.18, "triangle");
-          this.triggerOscillator(ctx, freq, now, duration, 0.035, "sine");
+          this.renderVoicePath(ctx, freq, now, duration, state.voicePath);
         } catch (_) {
-          // Recreate context once if stale and retry primary voice
           this.ctx = null;
           const retryCtx = this.ensureContext();
           if (retryCtx) {
             try {
-              this.triggerOscillator(retryCtx, freq, retryCtx.currentTime, duration, 0.18, "triangle");
+              this.triggerVoice(retryCtx, freq, retryCtx.currentTime, duration, 0.18, "triangle");
             } catch (__) {
               this.setStatus("Audio: Recovery Mode", true);
             }
@@ -559,6 +602,7 @@
       }
 
       stopAll() {
+        this.isPlayingSequence = false;
         this.timers.forEach(id => window.clearTimeout(id));
         this.timers.clear();
 
@@ -588,6 +632,11 @@
       render();
     });
 
+    const voiceSelect = document.getElementById("voiceSelect");
+    voiceSelect.addEventListener("change", e => {
+      state.voicePath = e.target.value;
+    });
+
     function currentScale() {
       return SCALES.find(s => s.id === state.scaleId) || SCALES[0];
     }
@@ -597,15 +646,40 @@
       return sc.intervals.map(semi => (state.rootPc + semi) % 12);
     }
 
+    function playCurrentScale() {
+      audio.stopAll();
+      audio.isPlayingSequence = true;
+      const sc = currentScale();
+      sc.intervals.forEach((semi, i) => {
+        audio.schedule(() => {
+          audio.playMidi(60 + state.rootPc + semi, 0.32, 0);
+        }, i * 0.18);
+      });
+      const totalDuration = sc.intervals.length * 0.18;
+      audio.schedule(() => {
+        audio.playMidi(60 + state.rootPc + 12, 0.5, 0);
+      }, totalDuration);
+      audio.schedule(() => {
+        audio.isPlayingSequence = false;
+      }, totalDuration + 0.5);
+    }
+
+    function playDominant7th() {
+      audio.stopAll();
+      [0, 4, 7, 10].forEach(semi => {
+        audio.playMidi(60 + state.rootPc + semi, 0.9, 0);
+      });
+    }
+
     function renderTabs() {
       const wrap = document.getElementById("scaleTabs");
       wrap.innerHTML = "";
-      SCALES.forEach(sc => {
+      SCALES.forEach((sc, idx) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "tab" + (sc.id === state.scaleId ? " active" : "");
         btn.innerHTML = `
-          <span class="tab-name">${sc.name}</span>
+          <span class="tab-name">${idx + 1}. ${sc.name}</span>
           <span class="tab-meta">Badass: ${sc.rating}</span>
         `;
         btn.addEventListener("click", () => {
@@ -693,28 +767,32 @@
       piano.style.width = `${whiteIndex * whiteStep}px`;
     }
 
-    document.getElementById("playScaleBtn").addEventListener("click", () => {
-      audio.stopAll();
-      const sc = currentScale();
-      sc.intervals.forEach((semi, i) => {
-        audio.schedule(() => {
-          audio.playMidi(60 + state.rootPc + semi, 0.32, 0);
-        }, i * 0.18);
-      });
-      audio.schedule(() => {
-        audio.playMidi(60 + state.rootPc + 12, 0.5, 0);
-      }, sc.intervals.length * 0.18);
-    });
+    document.getElementById("playScaleBtn").addEventListener("click", playCurrentScale);
+    document.getElementById("playChordBtn").addEventListener("click", playDominant7th);
+    document.getElementById("stopAudioBtn").addEventListener("click", () => audio.stopAll());
 
-    document.getElementById("playChordBtn").addEventListener("click", () => {
-      audio.stopAll();
-      [0, 4, 7, 10].forEach(semi => {
-        audio.playMidi(60 + state.rootPc + semi, 0.9, 0);
-      });
-    });
+    window.addEventListener("keydown", e => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
 
-    document.getElementById("stopAudioBtn").addEventListener("click", () => {
-      audio.stopAll();
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (audio.isPlayingSequence) {
+          audio.stopAll();
+        } else {
+          playCurrentScale();
+        }
+      } else if (e.key.toLowerCase() === "c") {
+        playDominant7th();
+      } else if (e.key === "Escape") {
+        audio.stopAll();
+      } else if (/^[1-5]$/.test(e.key)) {
+        const index = Number(e.key) - 1;
+        if (SCALES[index]) {
+          state.scaleId = SCALES[index].id;
+          render();
+        }
+      }
     });
 
     function render() {
