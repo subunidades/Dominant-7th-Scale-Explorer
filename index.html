@@ -13,12 +13,16 @@
       --muted: #9aa3b2;
       --accent: #ff5a36;
       --accent-soft: rgba(255, 90, 54, 0.16);
+      --chord-tone: #38bdf8;
+      --chord-soft: rgba(56, 189, 248, 0.16);
       --gold: #ffb84d;
       --border: #2a3040;
       --white-key: #f8f9fb;
       --white-key-active: #ff8a6b;
+      --white-key-chord: #bae6fd;
       --black-key: #1b1e26;
       --black-key-active: #ff5a36;
+      --black-key-chord: #0284c7;
     }
 
     *, *::before, *::after {
@@ -126,6 +130,12 @@
       background: #ff6c4c;
     }
 
+    button.toggle-btn.active {
+      border-color: var(--chord-tone);
+      background: var(--chord-soft);
+      color: #e0f2fe;
+    }
+
     .scale-tabs {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -196,19 +206,29 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 10px;
-      min-width: 82px;
+      min-width: 86px;
       text-align: center;
       cursor: pointer;
       transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
     }
 
+    .note-pill.show-roles.chord-tone {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .note-pill.show-roles.color-tone {
+      border-color: rgba(255, 90, 54, 0.45);
+      background: rgba(255, 90, 54, 0.07);
+    }
+
     .note-pill:hover {
-      border-color: var(--accent);
+      border-color: var(--gold);
     }
 
     .note-pill.playing {
       border-color: var(--gold);
-      background: rgba(255, 184, 77, 0.18);
+      background: rgba(255, 184, 77, 0.2);
       transform: translateY(-2px);
     }
 
@@ -227,6 +247,27 @@
       display: block;
       font-size: 0.72rem;
       color: var(--muted);
+    }
+
+    .role-tag {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 1px 6px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .role-tag.chord {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+    }
+
+    .role-tag.color {
+      background: rgba(255, 90, 54, 0.18);
+      color: #ff9c85;
     }
 
     .piano-wrap {
@@ -250,6 +291,7 @@
 
     .legend {
       display: flex;
+      flex-wrap: wrap;
       gap: 14px;
       align-items: center;
     }
@@ -267,8 +309,13 @@
       display: inline-block;
     }
 
-    .swatch.scale {
+    .swatch.color {
       background: var(--white-key-active);
+    }
+
+    .swatch.chord {
+      background: var(--white-key-chord);
+      border: 1px solid #0284c7;
     }
 
     .swatch.root {
@@ -309,6 +356,11 @@
       border-color: var(--accent);
     }
 
+    .key-white.show-roles.chord-tone {
+      background: var(--white-key-chord);
+      border-color: #0284c7;
+    }
+
     .key-white.root-key {
       box-shadow: inset 0 -6px 0 var(--accent);
     }
@@ -341,6 +393,12 @@
       background: var(--black-key-active);
       color: #fff;
       border-color: #ff9c85;
+    }
+
+    .key-black.show-roles.chord-tone {
+      background: var(--black-key-chord);
+      color: #fff;
+      border-color: #7dd3fc;
     }
 
     .key-black.root-key {
@@ -386,6 +444,14 @@
         <select id="rootSelect"></select>
       </label>
       <label>
+        Practice Pattern
+        <select id="patternSelect">
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
+          <option value="arp1235">1 - 2 - 3 - 5 Arpeggio</option>
+        </select>
+      </label>
+      <label>
         Voice Path
         <select id="voiceSelect">
           <option value="dual">Dual Synth (Triangle + Sine)</option>
@@ -393,9 +459,10 @@
           <option value="bite">Bite Lead (Sawtooth Filter + Triangle)</option>
         </select>
       </label>
-      <button id="playScaleBtn" class="primary" type="button">Play Scale</button>
+      <button id="playScaleBtn" class="primary" type="button">Play Pattern</button>
       <button id="playChordBtn" type="button">Play Dominant 7th</button>
       <button id="resolveBtn" type="button">Resolve to I</button>
+      <button id="roleToggleBtn" class="toggle-btn active" type="button" aria-pressed="true">Chord vs. Color: On</button>
       <button id="stopAudioBtn" type="button">Stop</button>
     </section>
 
@@ -406,8 +473,9 @@
     <section class="piano-wrap" aria-label="Two-octave interactive keyboard">
       <div class="piano-header">
         <span>Two-Octave Keyboard (C4–C6) — highlighted keys match the sounded scale notes</span>
-        <div class="legend">
-          <span class="legend-item"><span class="swatch scale"></span>Scale Tone</span>
+        <div class="legend" id="pianoLegend">
+          <span class="legend-item"><span class="swatch chord"></span>Chord Tone (1, 3, 5, ♭7)</span>
+          <span class="legend-item"><span class="swatch color"></span>Color / Tension Tone</span>
           <span class="legend-item"><span class="swatch root"></span>Root</span>
         </div>
       </div>
@@ -415,27 +483,31 @@
     </section>
 
     <p class="shortcuts-hint">
-      Shortcuts: <strong>Space</strong> Play/Stop Scale · <strong>C</strong> Dominant 7th · <strong>R</strong> Resolve to I · <strong>Esc</strong> Stop · <strong>1–5</strong> Switch Scale
+      Shortcuts: <strong>Space</strong> Play/Stop Pattern · <strong>C</strong> Dominant 7th · <strong>R</strong> Resolve to I · <strong>H</strong> Toggle Chord/Color · <strong>Esc</strong> Stop · <strong>1–5</strong> Switch Scale
     </p>
   </div>
 
   <script>
     const ROOTS = [
-      { name: "C",  pc: 0 },
-      { name: "C#", pc: 1 },
-      { name: "D",  pc: 2 },
-      { name: "Eb", pc: 3 },
-      { name: "E",  pc: 4 },
-      { name: "F",  pc: 5 },
-      { name: "F#", pc: 6 },
-      { name: "G",  pc: 7 },
-      { name: "Ab", pc: 8 },
-      { name: "A",  pc: 9 },
-      { name: "Bb", pc: 10 },
-      { name: "B",  pc: 11 }
+      { name: "C",  pc: 0,  preferSharps: false },
+      { name: "C#", pc: 1,  preferSharps: true },
+      { name: "D",  pc: 2,  preferSharps: true },
+      { name: "Eb", pc: 3,  preferSharps: false },
+      { name: "E",  pc: 4,  preferSharps: true },
+      { name: "F",  pc: 5,  preferSharps: false },
+      { name: "F#", pc: 6,  preferSharps: true },
+      { name: "G",  pc: 7,  preferSharps: true },
+      { name: "Ab", pc: 8,  preferSharps: false },
+      { name: "A",  pc: 9,  preferSharps: true },
+      { name: "Bb", pc: 10, preferSharps: false },
+      { name: "B",  pc: 11, preferSharps: true }
     ];
 
     const NOTE_NAMES_FLAT = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+    const NOTE_NAMES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+    // Semitone offsets from root that belong to the dominant 7th chord skeleton (1, 3, 5, b7)
+    const CHORD_TONE_INTERVALS = new Set([0, 4, 7, 10]);
 
     const SCALES = [
       {
@@ -488,10 +560,25 @@
     let state = {
       rootPc: 0,
       scaleId: "altered",
-      voicePath: "dual"
+      voicePath: "dual",
+      pattern: "asc",
+      showToneRoles: true
     };
 
     const statusEl = document.getElementById("audioStatus");
+
+    function getRootObj() {
+      return ROOTS.find(r => r.pc === state.rootPc) || ROOTS[0];
+    }
+
+    function formatPitchClass(pc) {
+      const normalized = ((pc % 12) + 12) % 12;
+      return getRootObj().preferSharps ? NOTE_NAMES_SHARP[normalized] : NOTE_NAMES_FLAT[normalized];
+    }
+
+    function isChordToneInterval(semi) {
+      return CHORD_TONE_INTERVALS.has(((semi % 12) + 12) % 12);
+    }
 
     class AudioEngine {
       constructor() {
@@ -689,8 +776,15 @@
       rootSelect.appendChild(opt);
     });
     rootSelect.addEventListener("change", e => {
+      audio.stopAll();
       state.rootPc = Number(e.target.value);
       render();
+    });
+
+    const patternSelect = document.getElementById("patternSelect");
+    patternSelect.addEventListener("change", e => {
+      audio.stopAll();
+      state.pattern = e.target.value;
     });
 
     const voiceSelect = document.getElementById("voiceSelect");
@@ -698,41 +792,79 @@
       state.voicePath = e.target.value;
     });
 
+    const roleToggleBtn = document.getElementById("roleToggleBtn");
+    function syncRoleToggleUi() {
+      roleToggleBtn.classList.toggle("active", state.showToneRoles);
+      roleToggleBtn.setAttribute("aria-pressed", String(state.showToneRoles));
+      roleToggleBtn.textContent = state.showToneRoles ? "Chord vs. Color: On" : "Chord vs. Color: Off";
+      document.getElementById("pianoLegend").style.display = state.showToneRoles ? "flex" : "none";
+    }
+    roleToggleBtn.addEventListener("click", () => {
+      state.showToneRoles = !state.showToneRoles;
+      syncRoleToggleUi();
+      renderInfo();
+      renderPiano();
+    });
+
     function currentScale() {
       return SCALES.find(s => s.id === state.scaleId) || SCALES[0];
     }
 
-    function scaleSoundedMidis() {
+    function scaleSoundedEntries() {
       const sc = currentScale();
       const rootMidi = 60 + state.rootPc;
-      const midis = sc.intervals.map(semi => rootMidi + semi);
-      midis.push(rootMidi + 12);
-      return midis;
+      const entries = sc.intervals.map(semi => ({
+        midi: rootMidi + semi,
+        semi,
+        isChord: isChordToneInterval(semi)
+      }));
+      entries.push({
+        midi: rootMidi + 12,
+        semi: 12,
+        isChord: true
+      });
+      return entries;
     }
 
-    function playCurrentScale() {
+    function buildPatternMidis(sc, rootMidi) {
+      const fullAsc = [...sc.intervals.map(semi => rootMidi + semi), rootMidi + 12];
+
+      if (state.pattern === "desc") {
+        return [...fullAsc].reverse();
+      }
+
+      if (state.pattern === "arp1235") {
+        // 1 - 2 - 3 - 5 using scale degrees 0, 1, 2, 4 (with fallback if needed)
+        const degIndices = [0, 1, 2, 4].filter(idx => idx < sc.intervals.length);
+        return degIndices.map(idx => rootMidi + sc.intervals[idx]);
+      }
+
+      return fullAsc;
+    }
+
+    function playCurrentPattern() {
       audio.stopAll();
       audio.isPlayingSequence = true;
 
       const sc = currentScale();
       const rootMidi = 60 + state.rootPc;
-      const stepSec = 0.18;
+      const midis = buildPatternMidis(sc, rootMidi);
+      const stepSec = 0.19;
       const ctx = audio.ensureContext();
       const baseTime = ctx ? ctx.currentTime + 0.02 : null;
 
-      sc.intervals.forEach((semi, i) => {
+      midis.forEach((midi, i) => {
+        const isLast = i === midis.length - 1;
         const offset = i * stepSec;
+        const dur = isLast ? 0.48 : 0.32;
         const when = baseTime !== null ? baseTime + offset : null;
-        audio.playMidiAt(rootMidi + semi, 0.32, when, offset);
+        audio.playMidiAt(midi, dur, when, offset);
       });
 
-      const octaveOffset = sc.intervals.length * stepSec;
-      const octaveWhen = baseTime !== null ? baseTime + octaveOffset : null;
-      audio.playMidiAt(rootMidi + 12, 0.5, octaveWhen, octaveOffset);
-
+      const totalSec = (midis.length - 1) * stepSec + 0.48;
       audio.schedule(() => {
         audio.isPlayingSequence = false;
-      }, octaveOffset + 0.5);
+      }, totalSec);
     }
 
     function playDominant7th() {
@@ -749,7 +881,12 @@
       audio.stopAll();
       audio.isPlayingSequence = true;
 
-      const domRootMidi = 60 + state.rootPc;
+      // Keep resolved maj7 within C4-C6 (60..84)
+      let domRootMidi = 60 + state.rootPc;
+      if (domRootMidi + 7 + 11 > 84) {
+        domRootMidi -= 12;
+      }
+
       const domDur = 0.75;
       const resolveDelaySec = 0.78;
       const tonicDur = 1.25;
@@ -784,6 +921,7 @@
           <span class="tab-meta">Badass: ${sc.rating}</span>
         `;
         btn.addEventListener("click", () => {
+          audio.stopAll();
           state.scaleId = sc.id;
           render();
         });
@@ -793,19 +931,26 @@
 
     function renderInfo() {
       const sc = currentScale();
-      const rootObj = ROOTS.find(r => r.pc === state.rootPc);
+      const rootObj = getRootObj();
       const info = document.getElementById("scaleInfo");
       const rootMidi = 60 + state.rootPc;
 
       const pillsHtml = sc.intervals.map((semi, idx) => {
         const pc = (state.rootPc + semi) % 12;
-        const noteLabel = NOTE_NAMES_FLAT[pc];
+        const noteLabel = formatPitchClass(pc);
         const midi = rootMidi + semi;
+        const isChord = isChordToneInterval(semi);
+        const roleClass = isChord ? "chord-tone" : "color-tone";
+        const roleBadge = state.showToneRoles
+          ? `<span class="role-tag ${isChord ? "chord" : "color"}">${isChord ? "Chord" : "Color"}</span>`
+          : "";
+
         return `
-          <div class="note-pill" data-midi="${midi}" title="Click to play ${noteLabel}">
+          <div class="note-pill ${roleClass} ${state.showToneRoles ? "show-roles" : ""}" data-midi="${midi}" title="Click to play ${noteLabel}">
             <span class="deg">Deg ${sc.degrees[idx]}</span>
             <span class="pitch">${noteLabel}</span>
             <span class="semi">+${semi} st</span>
+            ${roleBadge}
           </div>
         `;
       }).join("");
@@ -833,7 +978,10 @@
       const piano = document.getElementById("piano");
       piano.innerHTML = "";
 
-      const soundedSet = new Set(scaleSoundedMidis());
+      const soundedEntries = scaleSoundedEntries();
+      const soundedSet = new Set(soundedEntries.map(e => e.midi));
+      const chordMidiSet = new Set(soundedEntries.filter(e => e.isChord).map(e => e.midi));
+
       const rootMidi = 60 + state.rootPc;
       const rootMidis = new Set([rootMidi, rootMidi + 12]);
 
@@ -845,12 +993,20 @@
         const octave = Math.floor(midi / 12) - 1;
         const isBlack = [1, 3, 6, 8, 10].includes(pc);
         const inScale = soundedSet.has(midi);
+        const isChordTone = chordMidiSet.has(midi);
         const isRoot = rootMidis.has(midi);
-        const noteName = NOTE_NAMES_FLAT[pc];
+        const noteName = formatPitchClass(pc);
+
+        const roleClasses = [
+          inScale ? "in-scale" : "",
+          state.showToneRoles && inScale ? "show-roles" : "",
+          state.showToneRoles && inScale ? (isChordTone ? "chord-tone" : "color-tone") : "",
+          isRoot ? "root-key" : ""
+        ].filter(Boolean).join(" ");
 
         if (!isBlack) {
           const el = document.createElement("div");
-          el.className = "key-white" + (inScale ? " in-scale" : "") + (isRoot ? " root-key" : "");
+          el.className = "key-white" + (roleClasses ? " " + roleClasses : "");
           el.dataset.midi = midi;
           el.style.left = `${whiteIndex * whiteStep}px`;
           el.innerHTML = `${noteName}<span class="key-sub">${noteName}${octave}</span>`;
@@ -859,7 +1015,7 @@
           whiteIndex++;
         } else {
           const el = document.createElement("div");
-          el.className = "key-black" + (inScale ? " in-scale" : "") + (isRoot ? " root-key" : "");
+          el.className = "key-black" + (roleClasses ? " " + roleClasses : "");
           el.dataset.midi = midi;
           el.style.left = `${(whiteIndex - 1) * whiteStep + 38}px`;
           el.textContent = noteName;
@@ -873,7 +1029,7 @@
       piano.style.width = `${whiteIndex * whiteStep}px`;
     }
 
-    document.getElementById("playScaleBtn").addEventListener("click", playCurrentScale);
+    document.getElementById("playScaleBtn").addEventListener("click", playCurrentPattern);
     document.getElementById("playChordBtn").addEventListener("click", playDominant7th);
     document.getElementById("resolveBtn").addEventListener("click", resolveToTonic);
     document.getElementById("stopAudioBtn").addEventListener("click", () => audio.stopAll());
@@ -887,17 +1043,23 @@
         if (audio.isPlayingSequence) {
           audio.stopAll();
         } else {
-          playCurrentScale();
+          playCurrentPattern();
         }
       } else if (e.key.toLowerCase() === "c") {
         playDominant7th();
       } else if (e.key.toLowerCase() === "r") {
         resolveToTonic();
+      } else if (e.key.toLowerCase() === "h") {
+        state.showToneRoles = !state.showToneRoles;
+        syncRoleToggleUi();
+        renderInfo();
+        renderPiano();
       } else if (e.key === "Escape") {
         audio.stopAll();
       } else if (/^[1-5]$/.test(e.key)) {
         const index = Number(e.key) - 1;
         if (SCALES[index]) {
+          audio.stopAll();
           state.scaleId = SCALES[index].id;
           render();
         }
@@ -905,6 +1067,7 @@
     });
 
     function render() {
+      syncRoleToggleUi();
       renderTabs();
       renderInfo();
       renderPiano();
