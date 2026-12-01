@@ -394,6 +394,7 @@
       font-weight: 700;
       font-size: 0.85rem;
       cursor: pointer;
+      touch-action: manipulation;
       z-index: 1;
     }
 
@@ -432,6 +433,7 @@
       font-weight: 700;
       font-size: 0.72rem;
       cursor: pointer;
+      touch-action: manipulation;
       z-index: 2;
     }
 
@@ -503,14 +505,6 @@
           <option value="dual">Dual Synth (Triangle + Sine)</option>
           <option value="warm">Warm Rhodes-ish (Sine + Soft Fifth)</option>
           <option value="bite">Bite Lead (Sawtooth Filter + Triangle)</option>
-        </select>
-      </label>
-      <label>
-        Audio Redundancy
-        <select id="audioModeSelect">
-          <option value="auto">Auto (Web Audio + WAV)</option>
-          <option value="webaudio">Web Audio Only</option>
-          <option value="wav">WAV Fallback Only</option>
         </select>
       </label>
       <button id="playScaleBtn" class="primary" type="button">Play Pattern</button>
@@ -586,7 +580,7 @@
       {
         id: "mixolydian",
         name: "Mixolydian",
-        rating: "6.5 / 10",
+        rating: "5.5 / 10",
         formula: "1 - 2 - 3 - 4 - 5 - 6 - ♭7",
         intervals: [0, 2, 4, 5, 7, 9, 10],
         degrees: ["1", "2", "3", "4", "5", "6", "♭7"],
@@ -595,7 +589,7 @@
       {
         id: "lydian-dom",
         name: "Lydian Dominant",
-        rating: "8.5 / 10",
+        rating: "7.8 / 10",
         formula: "1 - 2 - 3 - ♯4 - 5 - 6 - ♭7",
         intervals: [0, 2, 4, 6, 7, 9, 10],
         degrees: ["1", "2", "3", "♯4", "5", "6", "♭7"],
@@ -604,7 +598,7 @@
       {
         id: "lydian-aug-dom",
         name: "Lydian Augmented Dominant",
-        rating: "8.8 / 10",
+        rating: "8.6 / 10",
         formula: "1 - 2 - 3 - ♯4 - ♯5 - 6 - ♭7",
         intervals: [0, 2, 4, 6, 8, 9, 10],
         degrees: ["1", "2", "3", "♯4", "♯5", "6", "♭7"],
@@ -613,7 +607,7 @@
       {
         id: "mixo-b6",
         name: "Mixolydian ♭6",
-        rating: "7.5 / 10",
+        rating: "7.6 / 10",
         formula: "1 - 2 - 3 - 4 - 5 - ♭6 - ♭7",
         intervals: [0, 2, 4, 5, 7, 8, 10],
         degrees: ["1", "2", "3", "4", "5", "♭6", "♭7"],
@@ -622,7 +616,7 @@
       {
         id: "phrygian-dom",
         name: "Phrygian Dominant",
-        rating: "9.0 / 10",
+        rating: "9.4 / 10",
         formula: "1 - ♭2 - 3 - 4 - 5 - ♭6 - ♭7",
         intervals: [0, 1, 4, 5, 7, 8, 10],
         degrees: ["1", "♭2", "3", "4", "5", "♭6", "♭7"],
@@ -631,7 +625,7 @@
       {
         id: "mixo-b2",
         name: "Mixolydian ♭2",
-        rating: "8.0 / 10",
+        rating: "8.2 / 10",
         formula: "1 - ♭2 - 3 - 4 - 5 - 6 - ♭7",
         intervals: [0, 1, 4, 5, 7, 9, 10],
         degrees: ["1", "♭2", "3", "4", "5", "6", "♭7"],
@@ -640,7 +634,7 @@
       {
         id: "lydian-dom-b6",
         name: "Lydian Dominant ♭6",
-        rating: "8.7 / 10",
+        rating: "8.9 / 10",
         formula: "1 - 2 - 3 - ♯4 - 5 - ♭6 - ♭7",
         intervals: [0, 2, 4, 6, 7, 8, 10],
         degrees: ["1", "2", "3", "♯4", "5", "♭6", "♭7"],
@@ -649,7 +643,7 @@
       {
         id: "altered-n6",
         name: "Altered ♮6",
-        rating: "8.8 / 10",
+        rating: "9.0 / 10",
         formula: "1 - ♭2 - ♯2 - 3 - ♭5 - 6 - ♭7",
         intervals: [0, 1, 3, 4, 6, 9, 10],
         degrees: ["1", "♭2", "♯2", "3", "♭5", "6", "♭7"],
@@ -658,7 +652,7 @@
       {
         id: "altered-n5",
         name: "Altered ♮5",
-        rating: "8.4 / 10",
+        rating: "8.7 / 10",
         formula: "1 - ♭2 - ♯2 - 3 - 5 - ♭6 - ♭7",
         intervals: [0, 1, 3, 4, 7, 8, 10],
         degrees: ["1", "♭2", "♯2", "3", "5", "♭6", "♭7"],
@@ -667,7 +661,7 @@
       {
         id: "altered",
         name: "Altered (Super Locrian)",
-        rating: "9.5 / 10",
+        rating: "9.9 / 10",
         formula: "1 - ♭2 - ♭3 - 3 - ♭5 - ♭6 - ♭7",
         intervals: [0, 1, 3, 4, 6, 8, 10],
         degrees: ["1", "♭2", "♭3", "3", "♭5", "♭6", "♭7"],
@@ -676,7 +670,7 @@
       {
         id: "ultralocrian-n3",
         name: "Ultralocrian ♮3",
-        rating: "9.2 / 10",
+        rating: "9.6 / 10",
         formula: "1 - ♭2 - ♯2 - 3 - ♭5 - ♭6 - ♭7",
         intervals: [0, 1, 3, 4, 6, 8, 10],
         degrees: ["1", "♭2", "♯2", "3", "♭5", "♭6", "♭7"],
@@ -689,7 +683,6 @@
       scaleId: "altered",
       voicePath: "dual",
       pattern: "asc",
-      audioMode: "auto",
       showToneRoles: true,
       enharmonicOverrides: {}
     };
@@ -773,47 +766,12 @@
       return CHORD_TONE_INTERVALS.has(((semi % 12) + 12) % 12);
     }
 
-    function buildWavBlobUrl(freq, durationSec, mode) {
-      const sampleRate = 22050;
-      const totalSec = Math.max(0.08, Math.min(2.0, durationSec + 0.04));
-      const numSamples = Math.floor(sampleRate * totalSec);
-      const pcm = new Int16Array(numSamples);
-
-      const attackSamples = Math.max(1, Math.floor(sampleRate * 0.015));
-      const releaseStart = Math.max(attackSamples + 1, Math.floor(sampleRate * durationSec));
-      const twoPiFreq = 2 * Math.PI * freq;
-      const fifthFreq = freq * Math.pow(2, 7 / 12);
-
-      for (let i = 0; i < numSamples; i++) {
-        const t = i / sampleRate;
-        let env = 1;
-        if (i < attackSamples) {
-          env = i / attackSamples;
-        } else if (i >= releaseStart) {
-          const rem = Math.max(0, (numSamples - i) / Math.max(1, numSamples - releaseStart));
-          env = rem * rem;
-        }
-
-        const tri = 2 * Math.abs(2 * ((freq * t) - Math.floor((freq * t) + 0.5))) - 1;
-        const sin = Math.sin(twoPiFreq * t);
-        let sample = 0;
-
-        if (mode === "warm") {
-          const fifthSin = Math.sin(2 * Math.PI * fifthFreq * t);
-          sample = sin * 0.24 + fifthSin * 0.04;
-        } else if (mode === "bite") {
-          const saw = 2 * ((freq * t) - Math.floor((freq * t) + 0.5));
-          sample = saw * 0.12 + tri * 0.14;
-        } else {
-          sample = tri * 0.24 + sin * 0.05;
-        }
-
-        const val = Math.max(-1, Math.min(1, sample * env));
-        pcm[i] = val < 0 ? val * 0x8000 : val * 0x7fff;
-      }
-
-      const dataBytes = pcm.length * 2;
-      const buffer = new ArrayBuffer(44 + dataBytes);
+    /**
+     * Generates a short 16-bit mono PCM WAV data URL for iOS/HTMLAudio fallback.
+     */
+    function createWavDataUrl(freq, durationSec = 0.45, mode = "dual", sampleRate = 22050) {
+      const numSamples = Math.max(1, Math.floor(sampleRate * durationSec));
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
       const view = new DataView(buffer);
 
       const writeStr = (offset, str) => {
@@ -823,7 +781,7 @@
       };
 
       writeStr(0, "RIFF");
-      view.setUint32(4, 36 + dataBytes, true);
+      view.setUint32(4, 36 + numSamples * 2, true);
       writeStr(8, "WAVE");
       writeStr(12, "fmt ");
       view.setUint32(16, 16, true);
@@ -834,211 +792,168 @@
       view.setUint16(32, 2, true);
       view.setUint16(34, 16, true);
       writeStr(36, "data");
-      view.setUint32(40, dataBytes, true);
+      view.setUint32(40, numSamples * 2, true);
 
-      for (let i = 0; i < pcm.length; i++) {
-        view.setInt16(44 + i * 2, pcm[i], true);
+      const attackSamples = Math.max(1, Math.floor(sampleRate * 0.015));
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        const envAttack = i < attackSamples ? i / attackSamples : 1;
+        const envDecay = Math.pow(0.004, t / durationSec);
+        const env = envAttack * envDecay;
+
+        const phase1 = 2 * Math.PI * freq * t;
+        let sample = 0;
+
+        if (mode === "warm") {
+          const fifthPhase = 2 * Math.PI * (freq * Math.pow(2, 7 / 12)) * t;
+          sample = 0.75 * Math.sin(phase1) + 0.16 * Math.sin(fifthPhase);
+        } else if (mode === "bite") {
+          const saw = 2 * ((freq * t) % 1) - 1;
+          const tri = (2 / Math.PI) * Math.asin(Math.sin(phase1));
+          sample = 0.45 * saw + 0.45 * tri;
+        } else {
+          const tri = (2 / Math.PI) * Math.asin(Math.sin(phase1));
+          sample = 0.78 * tri + 0.18 * Math.sin(phase1);
+        }
+
+        const clamped = Math.max(-1, Math.min(1, sample * env * 0.45));
+        view.setInt16(44 + i * 2, clamped * 0x7fff, true);
       }
 
-      const blob = new Blob([buffer], { type: "audio/wav" });
-      return URL.createObjectURL(blob);
+      let binary = "";
+      const bytes = new Uint8Array(buffer);
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return "data:audio/wav;base64," + btoa(binary);
     }
 
+    /**
+     * Multi-tier audio engine for iOS/iPadOS/iPhone & desktop browsers:
+     * Tier 1: Web Audio API (with iOS gesture unlock, silent buffer nudge, and "interrupted" recovery)
+     * Tier 2: HTML5 <audio> WAV fallback
+     * Tier 3: Visual pulse fallback
+     */
     class AudioEngine {
       constructor() {
         this.ctx = null;
         this.masterGain = null;
         this.activeNodes = new Set();
-        this.activeAudioEls = new Set();
-        this.wavCache = new Map();
+        this.activeAudios = new Set();
         this.timers = new Set();
-        this.usingFallback = false;
-        this.fallbackKind = "none"; // "none" | "wav" | "visual"
+        this.wavCache = new Map();
+        this.mode = "ready"; // "webaudio" | "htmlaudio" | "visual" | "ready"
         this.isPlayingSequence = false;
         this.unlocked = false;
-        this.installIosLifecycleHooks();
       }
 
-      setStatus(text, isFallback = false) {
-        statusEl.textContent = text;
+      setStatus(label, isFallback = false) {
+        statusEl.textContent = label;
         statusEl.classList.toggle("fallback", isFallback);
       }
 
-      installIosLifecycleHooks() {
-        const unlock = () => {
-          this.unlocked = true;
-          if (state.audioMode !== "wav") {
-            const ctx = this.ensureContext(true);
-            if (ctx && (ctx.state === "suspended" || ctx.state === "interrupted")) {
-              ctx.resume().then(() => {
-                if (state.audioMode !== "wav") {
-                  this.usingFallback = false;
-                  this.fallbackKind = "none";
-                  this.setStatus("Audio: Web Audio Active", false);
-                }
-              }).catch(() => {});
+      bindContextListeners(ctx) {
+        ctx.addEventListener("statechange", () => {
+          if (ctx.state === "running") {
+            this.unlocked = true;
+            if (this.mode !== "htmlaudio") {
+              this.mode = "webaudio";
+              this.setStatus("Audio: Web Audio Active", false);
+            }
+          } else if (ctx.state === "interrupted" || ctx.state === "suspended") {
+            if (this.mode === "webaudio") {
+              this.setStatus("Audio: iOS Interrupted (Tap to Resume)", true);
             }
           }
-        };
-
-        window.addEventListener("pointerdown", unlock, { passive: true });
-        window.addEventListener("touchstart", unlock, { passive: true });
-        window.addEventListener("keydown", unlock, { passive: true });
-
-        const recoverOnReturn = () => {
-          if (document.visibilityState === "hidden") return;
-          if (state.audioMode === "wav") {
-            this.usingFallback = true;
-            this.fallbackKind = "wav";
-            this.setStatus("Audio: WAV Fallback Active", true);
-            return;
-          }
-          if (this.ctx && (this.ctx.state === "suspended" || this.ctx.state === "interrupted")) {
-            this.ctx.resume().then(() => {
-              this.usingFallback = false;
-              this.fallbackKind = "none";
-              this.setStatus("Audio: Web Audio Active", false);
-            }).catch(() => {
-              this.activateWavFallback();
-            });
-          }
-        };
-
-        document.addEventListener("visibilitychange", recoverOnReturn);
-        window.addEventListener("pageshow", recoverOnReturn);
-        window.addEventListener("focus", recoverOnReturn);
+        });
       }
 
-      activateWavFallback(reasonLabel = "Audio: WAV Fallback Active") {
-        this.usingFallback = true;
-        this.fallbackKind = "wav";
-        this.setStatus(reasonLabel, true);
-      }
+      createContext() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
 
-      activateVisualFallback() {
-        this.usingFallback = true;
-        this.fallbackKind = "visual";
-        this.setStatus("Audio: Visual Fallback", true);
-      }
-
-      getWavUrl(freq, duration, mode) {
-        const bucketDur = Math.round(duration * 20) / 20;
-        const bucketFreq = Math.round(freq * 10) / 10;
-        const key = `${mode}:${bucketFreq}:${bucketDur}`;
-        if (!this.wavCache.has(key)) {
-          if (this.wavCache.size > 160) {
-            const firstKey = this.wavCache.keys().next().value;
-            const oldUrl = this.wavCache.get(firstKey);
-            if (oldUrl) URL.revokeObjectURL(oldUrl);
-            this.wavCache.delete(firstKey);
-          }
-          this.wavCache.set(key, buildWavBlobUrl(bucketFreq, bucketDur, mode));
-        }
-        return this.wavCache.get(key);
-      }
-
-      playWavFallback(freq, duration) {
         try {
-          const url = this.getWavUrl(freq, duration, state.voicePath);
-          const audioEl = new Audio(url);
-          audioEl.volume = 0.85;
-          audioEl.playsInline = true;
-          this.activeAudioEls.add(audioEl);
+          const ctx = new Ctx();
+          const compressor = ctx.createDynamicsCompressor();
+          compressor.threshold.value = -14;
+          compressor.ratio.value = 6;
 
-          const cleanup = () => {
-            this.activeAudioEls.delete(audioEl);
-            try {
-              audioEl.pause();
-              audioEl.src = "";
-            } catch (_) {}
-          };
+          const masterGain = ctx.createGain();
+          masterGain.gain.value = 0.75;
 
-          audioEl.addEventListener("ended", cleanup, { once: true });
-          audioEl.addEventListener("error", () => {
-            cleanup();
-            this.activateVisualFallback();
-          }, { once: true });
+          masterGain.connect(compressor);
+          compressor.connect(ctx.destination);
 
-          const playPromise = audioEl.play();
-          if (playPromise && typeof playPromise.catch === "function") {
-            playPromise.catch(() => {
-              cleanup();
-              this.activateVisualFallback();
-            });
-          }
-
-          const stopTimer = window.setTimeout(() => {
-            this.timers.delete(stopTimer);
-            cleanup();
-          }, Math.ceil((duration + 0.08) * 1000));
-          this.timers.add(stopTimer);
-
-          if (this.fallbackKind !== "visual") {
-            this.activateWavFallback();
-          }
+          this.ctx = ctx;
+          this.masterGain = masterGain;
+          this.bindContextListeners(ctx);
+          return ctx;
         } catch (_) {
-          this.activateVisualFallback();
+          return null;
         }
       }
 
-      ensureContext(silent = false) {
-        if (state.audioMode === "wav") {
-          if (!silent) this.activateWavFallback();
+      /**
+       * Must be called directly inside a user gesture handler on iOS Safari.
+       */
+      unlockFromGesture() {
+        const ctx = this.ctx && this.ctx.state !== "closed" ? this.ctx : this.createContext();
+        if (!ctx) {
+          if (typeof Audio !== "undefined") {
+            this.mode = "htmlaudio";
+            this.setStatus("Audio: HTML5 Fallback Active", true);
+          } else {
+            this.mode = "visual";
+            this.setStatus("Audio: Visual Fallback", true);
+          }
           return null;
         }
 
+        if (ctx.state === "suspended" || ctx.state === "interrupted") {
+          ctx.resume().then(() => {
+            this.unlocked = ctx.state === "running";
+            if (this.unlocked) {
+              this.mode = "webaudio";
+              this.setStatus("Audio: Web Audio Active", false);
+            }
+          }).catch(() => {});
+        }
+
+        // Silent 1-frame buffer nudge required by iOS WebKit to unlock hardware output
+        try {
+          const silentBuffer = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = silentBuffer;
+          src.connect(ctx.destination);
+          src.start(0);
+          this.unlocked = true;
+          this.mode = "webaudio";
+          this.setStatus("Audio: Web Audio Active", false);
+        } catch (_) {}
+
+        return ctx;
+      }
+
+      ensureContext() {
         if (this.ctx && this.ctx.state === "closed") {
           this.ctx = null;
           this.masterGain = null;
         }
 
-        if (!this.ctx) {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (!Ctx) {
-            if (!silent) this.activateWavFallback("Audio: WAV Fallback (No Web Audio)");
-            return null;
-          }
+        const ctx = this.ctx || this.createContext();
+        if (!ctx) return null;
 
-          try {
-            this.ctx = new Ctx();
-            const compressor = this.ctx.createDynamicsCompressor();
-            compressor.threshold.value = -14;
-            compressor.ratio.value = 6;
-
-            this.masterGain = this.ctx.createGain();
-            this.masterGain.gain.value = 0.75;
-
-            this.masterGain.connect(compressor);
-            compressor.connect(this.ctx.destination);
-
-            if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
-              this.ctx.resume().catch(() => {});
-            }
-
-            if (state.audioMode === "auto" && (this.ctx.state === "suspended" || this.ctx.state === "interrupted")) {
-              if (!silent) {
-                this.activateWavFallback("Audio: WAV Redundancy (iOS Unlock)");
-              }
-            } else {
-              this.usingFallback = false;
-              this.fallbackKind = "none";
-              if (!silent) this.setStatus("Audio: Web Audio Active", false);
-            }
-          } catch (err) {
-            if (!silent) this.activateWavFallback("Audio: WAV Fallback (Init Error)");
-            return null;
-          }
-        } else if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
-          this.ctx.resume().then(() => {
-            if (state.audioMode !== "wav" && this.ctx && this.ctx.state === "running") {
-              this.usingFallback = false;
-              this.fallbackKind = "none";
-              if (!silent) this.setStatus("Audio: Web Audio Active", false);
-            }
-          }).catch(() => {});
+        if (ctx.state === "suspended" || ctx.state === "interrupted") {
+          ctx.resume().catch(() => {});
         }
 
-        return this.ctx;
+        if (ctx.state === "running") {
+          this.mode = "webaudio";
+          this.setStatus("Audio: Web Audio Active", false);
+        }
+
+        return ctx;
       }
 
       pulseVisual(midi, durationSec = 0.35, delaySec = 0) {
@@ -1116,82 +1031,89 @@
         }
       }
 
+      playHtmlAudioFallback(midi, duration = 0.35, delaySec = 0) {
+        if (typeof Audio === "undefined") {
+          this.mode = "visual";
+          this.setStatus("Audio: Visual Fallback", true);
+          return;
+        }
+
+        const runPlay = () => {
+          const freq = 440 * Math.pow(2, (midi - 69) / 12);
+          const clippedDur = Math.min(1.3, Math.max(0.18, duration));
+          const cacheKey = `${midi}-${state.voicePath}-${clippedDur.toFixed(2)}`;
+          let url = this.wavCache.get(cacheKey);
+          if (!url) {
+            url = createWavDataUrl(freq, clippedDur, state.voicePath);
+            if (this.wavCache.size > 96) this.wavCache.clear();
+            this.wavCache.set(cacheKey, url);
+          }
+
+          try {
+            const el = new Audio(url);
+            el.preload = "auto";
+            el.volume = 0.7;
+            this.activeAudios.add(el);
+
+            const cleanup = () => {
+              this.activeAudios.delete(el);
+              el.pause();
+              el.removeAttribute("src");
+            };
+
+            el.addEventListener("ended", cleanup, { once: true });
+            const stopTimer = window.setTimeout(cleanup, (clippedDur + 0.15) * 1000);
+            this.timers.add(stopTimer);
+
+            const playPromise = el.play();
+            if (playPromise && typeof playPromise.catch === "function") {
+              playPromise.then(() => {
+                this.mode = "htmlaudio";
+                this.setStatus("Audio: HTML5 Fallback Active", true);
+              }).catch(() => {
+                cleanup();
+                this.mode = "visual";
+                this.setStatus("Audio: Visual Fallback (Tap to Unmute)", true);
+              });
+            }
+          } catch (_) {
+            this.mode = "visual";
+            this.setStatus("Audio: Visual Fallback", true);
+          }
+        };
+
+        if (delaySec > 0) {
+          this.schedule(runPlay, delaySec);
+        } else {
+          runPlay();
+        }
+      }
+
       playMidiAt(midi, duration = 0.35, startTime = null, visualDelaySec = 0) {
         this.pulseVisual(midi, duration, visualDelaySec);
-        const freq = 440 * Math.pow(2, (midi - 69) / 12);
-
-        if (state.audioMode === "wav") {
-          if (visualDelaySec > 0) {
-            this.schedule(() => this.playWavFallback(freq, duration), visualDelaySec);
-          } else {
-            this.playWavFallback(freq, duration);
-          }
-          return;
-        }
 
         const ctx = this.ensureContext();
-        if (!ctx) {
-          if (state.audioMode === "auto") {
-            if (visualDelaySec > 0) {
-              this.schedule(() => this.playWavFallback(freq, duration), visualDelaySec);
-            } else {
-              this.playWavFallback(freq, duration);
-            }
-          } else {
-            this.activateVisualFallback();
+        const webAudioUsable = ctx && ctx.state === "running";
+
+        if (webAudioUsable) {
+          const freq = 440 * Math.pow(2, (midi - 69) / 12);
+          const when = startTime !== null ? startTime : ctx.currentTime;
+          try {
+            this.renderVoicePath(ctx, freq, when, duration, state.voicePath);
+            return;
+          } catch (_) {
+            this.ctx = null;
           }
-          return;
         }
 
-        const isRunning = ctx.state === "running";
-        if (!isRunning && state.audioMode === "auto") {
-          if (visualDelaySec > 0) {
-            this.schedule(() => {
-              if (this.ctx && this.ctx.state === "running") {
-                try {
-                  this.renderVoicePath(this.ctx, freq, this.ctx.currentTime, duration, state.voicePath);
-                  this.usingFallback = false;
-                  this.fallbackKind = "none";
-                  this.setStatus("Audio: Web Audio Active", false);
-                  return;
-                } catch (_) {}
-              }
-              this.playWavFallback(freq, duration);
-            }, visualDelaySec);
-          } else {
-            this.playWavFallback(freq, duration);
-          }
-          return;
-        }
-
-        const when = startTime !== null ? startTime : ctx.currentTime;
-
-        try {
-          this.renderVoicePath(ctx, freq, when, duration, state.voicePath);
-          this.usingFallback = false;
-          this.fallbackKind = "none";
-          this.setStatus("Audio: Web Audio Active", false);
-        } catch (_) {
-          this.ctx = null;
-          const retryCtx = this.ensureContext();
-          if (retryCtx && retryCtx.state === "running") {
-            try {
-              this.triggerVoice(retryCtx, freq, retryCtx.currentTime, duration, 0.15, "triangle");
-              return;
-            } catch (__) {}
-          }
-          if (state.audioMode === "auto") {
-            this.playWavFallback(freq, duration);
-          } else {
-            this.activateVisualFallback();
-          }
-        }
+        // Redundant fallback when Web Audio is not running (e.g., iOS interrupted/suspended/blocked)
+        this.playHtmlAudioFallback(midi, duration, visualDelaySec);
       }
 
       playMidi(midi, duration = 0.35, delay = 0) {
         const ctx = this.ensureContext();
-        const base = ctx ? ctx.currentTime + delay : 0;
-        this.playMidiAt(midi, duration, ctx ? base : null, delay);
+        const base = ctx && ctx.state === "running" ? ctx.currentTime + delay : null;
+        this.playMidiAt(midi, duration, base, delay);
       }
 
       schedule(fn, delaySec) {
@@ -1217,17 +1139,33 @@
         });
         this.activeNodes.clear();
 
-        this.activeAudioEls.forEach(el => {
+        this.activeAudios.forEach(el => {
           try {
             el.pause();
-            el.src = "";
+            el.currentTime = 0;
+            el.removeAttribute("src");
           } catch (_) {}
         });
-        this.activeAudioEls.clear();
+        this.activeAudios.clear();
       }
     }
 
     const audio = new AudioEngine();
+
+    // Early gesture & visibility/focus hooks for iOS/iPadOS/iPhone audio reliability
+    ["pointerdown", "touchstart", "touchend"].forEach(evtName => {
+      window.addEventListener(evtName, () => {
+        audio.unlockFromGesture();
+      }, { passive: true });
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && audio.ctx) {
+        if (audio.ctx.state === "suspended" || audio.ctx.state === "interrupted") {
+          audio.ctx.resume().catch(() => {});
+        }
+      }
+    });
 
     const rootSelect = document.getElementById("rootSelect");
     ROOTS.forEach(r => {
@@ -1252,17 +1190,6 @@
     const voiceSelect = document.getElementById("voiceSelect");
     voiceSelect.addEventListener("change", e => {
       state.voicePath = e.target.value;
-    });
-
-    const audioModeSelect = document.getElementById("audioModeSelect");
-    audioModeSelect.addEventListener("change", e => {
-      audio.stopAll();
-      state.audioMode = e.target.value;
-      if (state.audioMode === "wav") {
-        audio.activateWavFallback();
-      } else {
-        audio.ensureContext();
-      }
     });
 
     const roleToggleBtn = document.getElementById("roleToggleBtn");
@@ -1318,6 +1245,7 @@
 
     function playCurrentPattern() {
       audio.stopAll();
+      audio.unlockFromGesture();
       audio.isPlayingSequence = true;
 
       const sc = currentScale();
@@ -1343,6 +1271,7 @@
 
     function playDominant7th() {
       audio.stopAll();
+      audio.unlockFromGesture();
       const rootMidi = 60 + state.rootPc;
       const ctx = audio.ensureContext();
       const when = ctx && ctx.state === "running" ? ctx.currentTime + 0.01 : null;
@@ -1353,6 +1282,7 @@
 
     function resolveToTonic() {
       audio.stopAll();
+      audio.unlockFromGesture();
       audio.isPlayingSequence = true;
 
       let domRootMidi = 60 + state.rootPc;
@@ -1391,7 +1321,7 @@
         btn.className = "tab" + (sc.id === state.scaleId ? " active" : "");
         btn.innerHTML = `
           <span class="tab-name">${idx + 1}. ${sc.name}</span>
-          <span class="tab-meta">Badass: ${sc.rating}</span>
+          <span class="tab-meta">Brutality: ${sc.rating}</span>
         `;
         btn.addEventListener("click", () => {
           audio.stopAll();
@@ -1443,7 +1373,7 @@
           </div>
           <div class="info-actions">
             ${hasOverrides ? `<button type="button" class="reset-spell-btn" id="resetSpellBtn">Reset Spellings</button>` : ""}
-            <span class="badge">Badassness: ${sc.rating}</span>
+            <span class="badge">Metal Index: ${sc.rating}</span>
           </div>
         </div>
         <p class="vibe">${sc.vibe}</p>
@@ -1452,6 +1382,7 @@
 
       info.querySelectorAll(".note-pill").forEach(pill => {
         pill.addEventListener("click", () => {
+          audio.unlockFromGesture();
           audio.playMidi(Number(pill.dataset.midi), 0.4, 0);
         });
       });
@@ -1513,7 +1444,10 @@
           el.dataset.midi = midi;
           el.style.left = `${whiteIndex * whiteStep}px`;
           el.innerHTML = `${noteName}<span class="key-sub">${noteName}${octave}</span>`;
-          el.addEventListener("click", () => audio.playMidi(midi, 0.4, 0));
+          el.addEventListener("click", () => {
+            audio.unlockFromGesture();
+            audio.playMidi(midi, 0.4, 0);
+          });
           piano.appendChild(el);
           whiteIndex++;
         } else {
@@ -1524,6 +1458,7 @@
           el.textContent = noteName;
           el.addEventListener("click", e => {
             e.stopPropagation();
+            audio.unlockFromGesture();
             audio.playMidi(midi, 0.4, 0);
           });
           piano.appendChild(el);
