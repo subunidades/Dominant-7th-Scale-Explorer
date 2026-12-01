@@ -182,23 +182,7 @@
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 12px;
-      align-items: center;
-    }
-
-    .info-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .reset-spell-btn {
-      padding: 4px 10px;
-      font-size: 0.78rem;
-      border-radius: 999px;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
+      align-items: baseline;
     }
 
     .badge {
@@ -218,12 +202,11 @@
     }
 
     .note-pill {
-      position: relative;
       background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 10px;
-      min-width: 92px;
+      min-width: 86px;
       text-align: center;
       cursor: pointer;
       transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
@@ -264,29 +247,6 @@
       display: block;
       font-size: 0.72rem;
       color: var(--muted);
-    }
-
-    .enh-btn {
-      display: inline-block;
-      margin-top: 5px;
-      padding: 1px 7px;
-      font-size: 0.68rem;
-      line-height: 1.3;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--text);
-    }
-
-    .enh-btn:hover {
-      border-color: var(--gold);
-      background: rgba(255, 184, 77, 0.18);
-    }
-
-    .enh-btn.custom {
-      border-color: var(--gold);
-      color: var(--gold);
-      background: rgba(255, 184, 77, 0.14);
     }
 
     .role-tag {
@@ -523,50 +483,31 @@
     </section>
 
     <p class="shortcuts-hint">
-      Shortcuts: <strong>Space</strong> Play/Stop Pattern · <strong>C</strong> Dominant 7th · <strong>R</strong> Resolve to I · <strong>H</strong> Toggle Chord/Color · <strong>Esc</strong> Stop · <strong>1–5</strong> Switch Scale
+      Shortcuts: <strong>Space</strong> Play/Stop Pattern · <strong>C</strong> Dominant 7th · <strong>R</strong> Resolve to I · <strong>H</strong> Toggle Chord/Color · <strong>Esc</strong> Stop · <strong>1–9</strong> Switch Scale
     </p>
   </div>
 
   <script>
     const ROOTS = [
-      { name: "C",  pc: 0,  letterIdx: 0, preferSharps: false },
-      { name: "C#", pc: 1,  letterIdx: 0, preferSharps: true },
-      { name: "D",  pc: 2,  letterIdx: 1, preferSharps: true },
-      { name: "Eb", pc: 3,  letterIdx: 2, preferSharps: false },
-      { name: "E",  pc: 4,  letterIdx: 2, preferSharps: true },
-      { name: "F",  pc: 5,  letterIdx: 3, preferSharps: false },
-      { name: "F#", pc: 6,  letterIdx: 3, preferSharps: true },
-      { name: "G",  pc: 7,  letterIdx: 4, preferSharps: true },
-      { name: "Ab", pc: 8,  letterIdx: 5, preferSharps: false },
-      { name: "A",  pc: 9,  letterIdx: 5, preferSharps: true },
-      { name: "Bb", pc: 10, letterIdx: 6, preferSharps: false },
-      { name: "B",  pc: 11, letterIdx: 6, preferSharps: true }
+      { name: "C",  pc: 0,  preferSharps: false },
+      { name: "C#", pc: 1,  preferSharps: true },
+      { name: "D",  pc: 2,  preferSharps: true },
+      { name: "Eb", pc: 3,  preferSharps: false },
+      { name: "E",  pc: 4,  preferSharps: true },
+      { name: "F",  pc: 5,  preferSharps: false },
+      { name: "F#", pc: 6,  preferSharps: true },
+      { name: "G",  pc: 7,  preferSharps: true },
+      { name: "Ab", pc: 8,  preferSharps: false },
+      { name: "A",  pc: 9,  preferSharps: true },
+      { name: "Bb", pc: 10, preferSharps: false },
+      { name: "B",  pc: 11, preferSharps: true }
     ];
-
-    const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
-    const NATURAL_PCS = [0, 2, 4, 5, 7, 9, 11];
 
     const NOTE_NAMES_FLAT = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
     const NOTE_NAMES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
     // Semitone offsets from root that belong to the dominant 7th chord skeleton (1, 3, 5, b7)
     const CHORD_TONE_INTERVALS = new Set([0, 4, 7, 10]);
-
-    // Letter step offset (0 = root letter, 1 = 2nd letter, ..., 6 = 7th letter) for each degree label
-    const DEGREE_LETTER_OFFSET = {
-      "1": 0,
-      "♭2": 1,
-      "2": 1,
-      "♭3": 2,
-      "3": 2,
-      "4": 3,
-      "♯4": 3,
-      "♭5": 3,
-      "5": 4,
-      "♭6": 5,
-      "6": 5,
-      "♭7": 6
-    };
 
     const SCALES = [
       {
@@ -606,6 +547,42 @@
         vibe: "Fierce flamenco and Middle Eastern bite—that ♭2 to major 3 snap cuts right through."
       },
       {
+        id: "mixo-b2",
+        name: "Mixolydian ♭2",
+        rating: "8.0 / 10",
+        formula: "1 - ♭2 - 3 - 4 - 5 - 6 - ♭7",
+        intervals: [0, 1, 4, 5, 7, 9, 10],
+        degrees: ["1", "♭2", "3", "4", "5", "6", "♭7"],
+        vibe: "Harmonic-major V7 flavor—dark ♭9 edge paired with a bright major 6th."
+      },
+      {
+        id: "lydian-dom-b6",
+        name: "Lydian Dominant ♭6",
+        rating: "8.7 / 10",
+        formula: "1 - 2 - 3 - ♯4 - 5 - ♭6 - ♭7",
+        intervals: [0, 2, 4, 6, 7, 8, 10],
+        degrees: ["1", "2", "3", "♯4", "5", "♭6", "♭7"],
+        vibe: "Harmonic-major mode IV—shimmering ♯11 with a sudden ♭13 shadow."
+      },
+      {
+        id: "altered-n6",
+        name: "Altered ♮6",
+        rating: "8.8 / 10",
+        formula: "1 - ♭2 - ♯2 - 3 - ♭5 - 6 - ♭7",
+        intervals: [0, 1, 3, 4, 6, 9, 10],
+        degrees: ["1", "♭2", "♯2", "3", "♭5", "6", "♭7"],
+        vibe: "Harmonic-minor mode VII—altered ♭9/♯9/♭5 bite with a surprising natural 13."
+      },
+      {
+        id: "altered-n5",
+        name: "Altered ♮5",
+        rating: "8.4 / 10",
+        formula: "1 - ♭2 - ♯2 - 3 - 5 - ♭6 - ♭7",
+        intervals: [0, 1, 3, 4, 7, 8, 10],
+        degrees: ["1", "♭2", "♯2", "3", "5", "♭6", "♭7"],
+        vibe: "Altered ♭9/♯9/♭13 tension that keeps a solid natural 5th anchor."
+      },
+      {
         id: "altered",
         name: "Altered (Super Locrian)",
         rating: "9.5 / 10",
@@ -613,6 +590,15 @@
         intervals: [0, 1, 3, 4, 6, 8, 10],
         degrees: ["1", "♭2", "♭3", "3", "♭5", "♭6", "♭7"],
         vibe: "Maximum high-voltage tension—altered color tones pull hard toward resolution."
+      },
+      {
+        id: "ultralocrian-n3",
+        name: "Ultralocrian ♮3",
+        rating: "9.2 / 10",
+        formula: "1 - ♭2 - ♯2 - 3 - ♭5 - ♭6 - ♭7",
+        intervals: [0, 1, 3, 4, 6, 8, 10],
+        degrees: ["1", "♭2", "♯2", "3", "♭5", "♭6", "♭7"],
+        vibe: "Double-harmonic mode VII—same 12-TET pitch classes as Altered, framed with ♯2, ♭5, and ♭6."
       }
     ];
 
@@ -621,9 +607,7 @@
       scaleId: "altered",
       voicePath: "dual",
       pattern: "asc",
-      showToneRoles: true,
-      // Keyed by pitch class (0..11) -> "sharp" | "flat"
-      enharmonicOverrides: {}
+      showToneRoles: true
     };
 
     const statusEl = document.getElementById("audioStatus");
@@ -632,74 +616,9 @@
       return ROOTS.find(r => r.pc === state.rootPc) || ROOTS[0];
     }
 
-    function formatAccidental(diff) {
-      // Normalize signed semitone difference into [-6, +6]
-      let d = ((diff % 12) + 12) % 12;
-      if (d > 6) d -= 12;
-      if (d === 0) return "";
-      if (d === 1) return "#";
-      if (d === 2) return "##";
-      if (d === -1) return "b";
-      if (d === -2) return "bb";
-      return d > 0 ? "#".repeat(d) : "b".repeat(Math.abs(d));
-    }
-
-    function spellDegreeNote(degree, semi) {
-      const rootObj = getRootObj();
-      const targetPc = ((state.rootPc + semi) % 12 + 12) % 12;
-      const overrideMode = state.enharmonicOverrides[targetPc];
-
-      if (overrideMode === "sharp") {
-        return NOTE_NAMES_SHARP[targetPc];
-      }
-      if (overrideMode === "flat") {
-        return NOTE_NAMES_FLAT[targetPc];
-      }
-
-      const letterOffset = DEGREE_LETTER_OFFSET[degree];
-      if (typeof letterOffset === "number") {
-        const letterIdx = (rootObj.letterIdx + letterOffset) % 7;
-        const letter = LETTERS[letterIdx];
-        const naturalPc = NATURAL_PCS[letterIdx];
-        const acc = formatAccidental(targetPc - naturalPc);
-        return `${letter}${acc}`;
-      }
-
-      return rootObj.preferSharps ? NOTE_NAMES_SHARP[targetPc] : NOTE_NAMES_FLAT[targetPc];
-    }
-
-    function formatPitchClass(pc, degree = null, semi = null) {
+    function formatPitchClass(pc) {
       const normalized = ((pc % 12) + 12) % 12;
-      const overrideMode = state.enharmonicOverrides[normalized];
-      if (overrideMode === "sharp") {
-        return NOTE_NAMES_SHARP[normalized];
-      }
-      if (overrideMode === "flat") {
-        return NOTE_NAMES_FLAT[normalized];
-      }
-      if (degree !== null && semi !== null) {
-        return spellDegreeNote(degree, semi);
-      }
       return getRootObj().preferSharps ? NOTE_NAMES_SHARP[normalized] : NOTE_NAMES_FLAT[normalized];
-    }
-
-    function togglePitchEnharmonic(pc) {
-      const normalized = ((pc % 12) + 12) % 12;
-      const currentName = formatPitchClass(normalized);
-      const sharpName = NOTE_NAMES_SHARP[normalized];
-      const flatName = NOTE_NAMES_FLAT[normalized];
-
-      const currentMode = state.enharmonicOverrides[normalized];
-      if (!currentMode) {
-        state.enharmonicOverrides[normalized] = currentName === sharpName ? "flat" : "sharp";
-      } else if (currentMode === "sharp") {
-        state.enharmonicOverrides[normalized] = flatName !== sharpName ? "flat" : "sharp";
-      } else {
-        delete state.enharmonicOverrides[normalized];
-      }
-
-      renderInfo();
-      renderPiano();
     }
 
     function isChordToneInterval(semi) {
@@ -904,7 +823,6 @@
     rootSelect.addEventListener("change", e => {
       audio.stopAll();
       state.rootPc = Number(e.target.value);
-      state.enharmonicOverrides = {};
       render();
     });
 
@@ -940,16 +858,14 @@
     function scaleSoundedEntries() {
       const sc = currentScale();
       const rootMidi = 60 + state.rootPc;
-      const entries = sc.intervals.map((semi, idx) => ({
+      const entries = sc.intervals.map(semi => ({
         midi: rootMidi + semi,
         semi,
-        degree: sc.degrees[idx],
         isChord: isChordToneInterval(semi)
       }));
       entries.push({
         midi: rootMidi + 12,
         semi: 12,
-        degree: "1",
         isChord: true
       });
       return entries;
@@ -963,6 +879,7 @@
       }
 
       if (state.pattern === "arp1235") {
+        // 1 - 2 - 3 - 5 using scale degrees 0, 1, 2, 4 (with fallback if needed)
         const degIndices = [0, 1, 2, 4].filter(idx => idx < sc.intervals.length);
         return degIndices.map(idx => rootMidi + sc.intervals[idx]);
       }
@@ -1009,6 +926,7 @@
       audio.stopAll();
       audio.isPlayingSequence = true;
 
+      // Keep resolved maj7 within C4-C6 (60..84)
       let domRootMidi = 60 + state.rootPc;
       if (domRootMidi + 7 + 11 > 84) {
         domRootMidi -= 12;
@@ -1050,7 +968,6 @@
         btn.addEventListener("click", () => {
           audio.stopAll();
           state.scaleId = sc.id;
-          state.enharmonicOverrides = {};
           render();
         });
         wrap.appendChild(btn);
@@ -1062,29 +979,23 @@
       const rootObj = getRootObj();
       const info = document.getElementById("scaleInfo");
       const rootMidi = 60 + state.rootPc;
-      const hasOverrides = Object.keys(state.enharmonicOverrides).length > 0;
 
       const pillsHtml = sc.intervals.map((semi, idx) => {
-        const deg = sc.degrees[idx];
         const pc = (state.rootPc + semi) % 12;
-        const noteLabel = formatPitchClass(pc, deg, semi);
+        const noteLabel = formatPitchClass(pc);
         const midi = rootMidi + semi;
         const isChord = isChordToneInterval(semi);
         const roleClass = isChord ? "chord-tone" : "color-tone";
-        const isCustom = Boolean(state.enharmonicOverrides[pc]);
         const roleBadge = state.showToneRoles
           ? `<span class="role-tag ${isChord ? "chord" : "color"}">${isChord ? "Chord" : "Color"}</span>`
           : "";
 
         return `
           <div class="note-pill ${roleClass} ${state.showToneRoles ? "show-roles" : ""}" data-midi="${midi}" title="Click to play ${noteLabel}">
-            <span class="deg">Deg ${deg}</span>
+            <span class="deg">Deg ${sc.degrees[idx]}</span>
             <span class="pitch">${noteLabel}</span>
             <span class="semi">+${semi} st</span>
             ${roleBadge}
-            <div>
-              <button type="button" class="enh-btn ${isCustom ? "custom" : ""}" data-pc="${pc}" title="Toggle enharmonic spelling for ${noteLabel}">♯/♭</button>
-            </div>
           </div>
         `;
       }).join("");
@@ -1095,10 +1006,7 @@
             <strong>${rootObj.name} ${sc.name}</strong>
             <span style="color: var(--muted); margin-left: 8px;">${sc.formula}</span>
           </div>
-          <div class="info-actions">
-            ${hasOverrides ? `<button type="button" class="reset-spell-btn" id="resetSpellBtn">Reset Spellings</button>` : ""}
-            <span class="badge">Badassness: ${sc.rating}</span>
-          </div>
+          <span class="badge">Badassness: ${sc.rating}</span>
         </div>
         <p class="vibe">${sc.vibe}</p>
         <div class="notes-strip">${pillsHtml}</div>
@@ -1109,22 +1017,6 @@
           audio.playMidi(Number(pill.dataset.midi), 0.4, 0);
         });
       });
-
-      info.querySelectorAll(".enh-btn").forEach(btn => {
-        btn.addEventListener("click", e => {
-          e.stopPropagation();
-          togglePitchEnharmonic(Number(btn.dataset.pc));
-        });
-      });
-
-      const resetBtn = document.getElementById("resetSpellBtn");
-      if (resetBtn) {
-        resetBtn.addEventListener("click", () => {
-          state.enharmonicOverrides = {};
-          renderInfo();
-          renderPiano();
-        });
-      }
     }
 
     function renderPiano() {
@@ -1134,7 +1026,6 @@
       const soundedEntries = scaleSoundedEntries();
       const soundedSet = new Set(soundedEntries.map(e => e.midi));
       const chordMidiSet = new Set(soundedEntries.filter(e => e.isChord).map(e => e.midi));
-      const degreeByMidi = new Map(soundedEntries.map(e => [e.midi, { degree: e.degree, semi: e.semi }]));
 
       const rootMidi = 60 + state.rootPc;
       const rootMidis = new Set([rootMidi, rootMidi + 12]);
@@ -1149,10 +1040,7 @@
         const inScale = soundedSet.has(midi);
         const isChordTone = chordMidiSet.has(midi);
         const isRoot = rootMidis.has(midi);
-        const matched = degreeByMidi.get(midi);
-        const noteName = matched
-          ? formatPitchClass(pc, matched.degree, matched.semi)
-          : formatPitchClass(pc);
+        const noteName = formatPitchClass(pc);
 
         const roleClasses = [
           inScale ? "in-scale" : "",
@@ -1213,12 +1101,11 @@
         renderPiano();
       } else if (e.key === "Escape") {
         audio.stopAll();
-      } else if (/^[1-5]$/.test(e.key)) {
+      } else if (/^[1-9]$/.test(e.key)) {
         const index = Number(e.key) - 1;
         if (SCALES[index]) {
           audio.stopAll();
           state.scaleId = SCALES[index].id;
-          state.enharmonicOverrides = {};
           render();
         }
       }
