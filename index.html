@@ -31,7 +31,7 @@
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
@@ -77,9 +77,14 @@
       border-radius: 999px;
     }
 
-    .audio-status.fallback {
+    .audio-status.ready {
+      color: #6ee7b7;
+      border-color: rgba(110, 231, 183, 0.35);
+    }
+
+    .audio-status.interrupted {
       color: var(--gold);
-      border-color: rgba(255, 184, 77, 0.4);
+      border-color: rgba(255, 184, 77, 0.45);
     }
 
     .controls {
@@ -483,7 +488,7 @@
         <h1>7-Note Dominant Scale Explorer</h1>
         <p class="subtitle">Pick a root, switch scales, click keys or notes to hear them (C4–C6).</p>
       </div>
-      <div id="audioStatus" class="audio-status">Audio: Ready</div>
+      <div id="audioStatus" class="audio-status">Apple Web Audio: Tap to Unlock</div>
     </header>
 
     <section class="controls" aria-label="Scale controls">
@@ -767,216 +772,119 @@
     }
 
     /**
-     * Generates a short 16-bit mono PCM WAV data URL for iOS/HTMLAudio fallback.
+     * Apple WebKit Web Audio Engine (iOS / iPadOS / iPhone / macOS Safari)
      */
-    function createWavDataUrl(freq, durationSec = 0.45, mode = "dual", sampleRate = 22050) {
-      const numSamples = Math.max(1, Math.floor(sampleRate * durationSec));
-      const buffer = new ArrayBuffer(44 + numSamples * 2);
-      const view = new DataView(buffer);
-
-      const writeStr = (offset, str) => {
-        for (let i = 0; i < str.length; i++) {
-          view.setUint8(offset + i, str.charCodeAt(i));
-        }
-      };
-
-      writeStr(0, "RIFF");
-      view.setUint32(4, 36 + numSamples * 2, true);
-      writeStr(8, "WAVE");
-      writeStr(12, "fmt ");
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true); // PCM
-      view.setUint16(22, 1, true); // Mono
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, "data");
-      view.setUint32(40, numSamples * 2, true);
-
-      const attackSamples = Math.max(1, Math.floor(sampleRate * 0.015));
-      for (let i = 0; i < numSamples; i++) {
-        const t = i / sampleRate;
-        const envAttack = i < attackSamples ? i / attackSamples : 1;
-        const envDecay = Math.pow(0.004, t / durationSec);
-        const env = envAttack * envDecay;
-
-        const phase1 = 2 * Math.PI * freq * t;
-        let sample = 0;
-
-        if (mode === "warm") {
-          const fifthPhase = 2 * Math.PI * (freq * Math.pow(2, 7 / 12)) * t;
-          sample = 0.75 * Math.sin(phase1) + 0.16 * Math.sin(fifthPhase);
-        } else if (mode === "bite") {
-          const saw = 2 * ((freq * t) % 1) - 1;
-          const tri = (2 / Math.PI) * Math.asin(Math.sin(phase1));
-          sample = 0.45 * saw + 0.45 * tri;
-        } else {
-          const tri = (2 / Math.PI) * Math.asin(Math.sin(phase1));
-          sample = 0.78 * tri + 0.18 * Math.sin(phase1);
-        }
-
-        const clamped = Math.max(-1, Math.min(1, sample * env * 0.45));
-        view.setInt16(44 + i * 2, clamped * 0x7fff, true);
-      }
-
-      let binary = "";
-      const bytes = new Uint8Array(buffer);
-      const chunkSize = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunkSize) {
-        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-      }
-      return "data:audio/wav;base64," + btoa(binary);
-    }
-
-    /**
-     * Multi-tier audio engine for iOS/iPadOS/iPhone & desktop browsers:
-     * Tier 1: Web Audio API (with iOS gesture unlock, silent buffer nudge, and "interrupted" recovery)
-     * Tier 2: HTML5 <audio> WAV fallback
-     * Tier 3: Visual pulse fallback
-     */
-    class AudioEngine {
+    class AppleWebAudioEngine {
       constructor() {
         this.ctx = null;
         this.masterGain = null;
         this.activeNodes = new Set();
-        this.activeAudios = new Set();
         this.timers = new Set();
-        this.wavCache = new Map();
-        this.mode = "ready"; // "webaudio" | "htmlaudio" | "visual" | "ready"
         this.isPlayingSequence = false;
-        this.unlocked = false;
       }
 
-      setStatus(label, isFallback = false) {
-        statusEl.textContent = label;
-        statusEl.classList.toggle("fallback", isFallback);
-      }
-
-      bindContextListeners(ctx) {
-        ctx.addEventListener("statechange", () => {
-          if (ctx.state === "running") {
-            this.unlocked = true;
-            if (this.mode !== "htmlaudio") {
-              this.mode = "webaudio";
-              this.setStatus("Audio: Web Audio Active", false);
-            }
-          } else if (ctx.state === "interrupted" || ctx.state === "suspended") {
-            if (this.mode === "webaudio") {
-              this.setStatus("Audio: iOS Interrupted (Tap to Resume)", true);
-            }
-          }
-        });
+      syncStatus() {
+        statusEl.classList.remove("ready", "interrupted");
+        if (!this.ctx) {
+          statusEl.textContent = "Apple Web Audio: Tap to Unlock";
+          return;
+        }
+        if (this.ctx.state === "running") {
+          statusEl.textContent = `Apple Web Audio: Running (${Math.round(this.ctx.sampleRate / 1000 * 10) / 10} kHz)`;
+          statusEl.classList.add("ready");
+        } else if (this.ctx.state === "interrupted") {
+          statusEl.textContent = "Apple Web Audio: Interrupted — Tap to Resume";
+          statusEl.classList.add("interrupted");
+        } else if (this.ctx.state === "suspended") {
+          statusEl.textContent = "Apple Web Audio: Suspended — Tap to Resume";
+          statusEl.classList.add("interrupted");
+        } else {
+          statusEl.textContent = `Apple Web Audio: ${this.ctx.state}`;
+        }
       }
 
       createContext() {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return null;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
 
-        try {
-          const ctx = new Ctx();
-          const compressor = ctx.createDynamicsCompressor();
-          compressor.threshold.value = -14;
-          compressor.ratio.value = 6;
+        const ctx = new AudioCtx();
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = -14;
+        compressor.ratio.value = 6;
 
-          const masterGain = ctx.createGain();
-          masterGain.gain.value = 0.75;
+        const masterGain = ctx.createGain();
+        masterGain.gain.value = 0.78;
 
-          masterGain.connect(compressor);
-          compressor.connect(ctx.destination);
+        masterGain.connect(compressor);
+        compressor.connect(ctx.destination);
 
-          this.ctx = ctx;
-          this.masterGain = masterGain;
-          this.bindContextListeners(ctx);
-          return ctx;
-        } catch (_) {
-          return null;
-        }
+        this.ctx = ctx;
+        this.masterGain = masterGain;
+
+        ctx.addEventListener("statechange", () => {
+          this.syncStatus();
+        });
+
+        this.syncStatus();
+        return ctx;
       }
 
       /**
-       * Must be called directly inside a user gesture handler on iOS Safari.
+       * Call synchronously inside user gesture handlers so iOS/iPadOS Safari unlocks audio.
        */
-      unlockFromGesture() {
-        const ctx = this.ctx && this.ctx.state !== "closed" ? this.ctx : this.createContext();
-        if (!ctx) {
-          if (typeof Audio !== "undefined") {
-            this.mode = "htmlaudio";
-            this.setStatus("Audio: HTML5 Fallback Active", true);
-          } else {
-            this.mode = "visual";
-            this.setStatus("Audio: Visual Fallback", true);
-          }
-          return null;
-        }
-
-        if (ctx.state === "suspended" || ctx.state === "interrupted") {
-          ctx.resume().then(() => {
-            this.unlocked = ctx.state === "running";
-            if (this.unlocked) {
-              this.mode = "webaudio";
-              this.setStatus("Audio: Web Audio Active", false);
-            }
-          }).catch(() => {});
-        }
-
-        // Silent 1-frame buffer nudge required by iOS WebKit to unlock hardware output
-        try {
-          const silentBuffer = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
-          const src = ctx.createBufferSource();
-          src.buffer = silentBuffer;
-          src.connect(ctx.destination);
-          src.start(0);
-          this.unlocked = true;
-          this.mode = "webaudio";
-          this.setStatus("Audio: Web Audio Active", false);
-        } catch (_) {}
-
-        return ctx;
-      }
-
-      ensureContext() {
-        if (this.ctx && this.ctx.state === "closed") {
-          this.ctx = null;
-          this.masterGain = null;
-        }
-
-        const ctx = this.ctx || this.createContext();
+      unlock() {
+        const ctx = (this.ctx && this.ctx.state !== "closed")
+          ? this.ctx
+          : this.createContext();
         if (!ctx) return null;
 
         if (ctx.state === "suspended" || ctx.state === "interrupted") {
-          ctx.resume().catch(() => {});
+          ctx.resume().then(() => this.syncStatus()).catch(() => {});
         }
 
-        if (ctx.state === "running") {
-          this.mode = "webaudio";
-          this.setStatus("Audio: Web Audio Active", false);
-        }
+        // 1-frame silent buffer nudge to activate Apple's audio output path
+        try {
+          const buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(this.masterGain || ctx.destination);
+          source.start(0);
+        } catch (_) {}
 
+        this.syncStatus();
         return ctx;
       }
 
-      pulseVisual(midi, durationSec = 0.35, delaySec = 0) {
+      getReadyContext() {
+        const ctx = this.unlock();
+        if (!ctx) return null;
+        if (ctx.state === "suspended" || ctx.state === "interrupted") {
+          ctx.resume().then(() => this.syncStatus()).catch(() => {});
+        }
+        return ctx;
+      }
+
+      highlightMidi(midi, durationSec, delaySec = 0) {
         const startMs = Math.max(0, delaySec * 1000);
         const endMs = startMs + Math.max(80, durationSec * 1000);
 
-        const t1 = window.setTimeout(() => {
+        const tOn = window.setTimeout(() => {
           document.querySelectorAll(`[data-midi="${midi}"]`).forEach(el => {
             el.classList.add("playing");
           });
         }, startMs);
 
-        const t2 = window.setTimeout(() => {
+        const tOff = window.setTimeout(() => {
           document.querySelectorAll(`[data-midi="${midi}"]`).forEach(el => {
             el.classList.remove("playing");
           });
         }, endMs);
 
-        this.timers.add(t1);
-        this.timers.add(t2);
+        this.timers.add(tOn);
+        this.timers.add(tOff);
       }
 
-      triggerVoice(ctx, freq, startTime, duration, peakGain, waveType = "triangle", cutoffHz = null) {
+      triggerOsc(ctx, freq, startTime, duration, peakGain, waveType = "triangle", cutoffHz = null) {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = waveType;
@@ -1000,7 +908,6 @@
         }
 
         gain.connect(this.masterGain || ctx.destination);
-
         this.activeNodes.add(osc);
         this.activeNodes.add(gain);
 
@@ -1018,102 +925,33 @@
         osc.stop(startTime + duration + 0.03);
       }
 
-      renderVoicePath(ctx, freq, startTime, duration, mode) {
+      renderVoice(ctx, freq, startTime, duration, mode) {
         if (mode === "warm") {
-          this.triggerVoice(ctx, freq, startTime, duration, 0.14, "sine");
-          this.triggerVoice(ctx, freq * Math.pow(2, 7 / 12), startTime, duration * 0.85, 0.022, "sine");
+          this.triggerOsc(ctx, freq, startTime, duration, 0.14, "sine");
+          this.triggerOsc(ctx, freq * Math.pow(2, 7 / 12), startTime, duration * 0.85, 0.022, "sine");
         } else if (mode === "bite") {
-          this.triggerVoice(ctx, freq, startTime, duration, 0.085, "sawtooth", Math.min(3800, freq * 4.5));
-          this.triggerVoice(ctx, freq, startTime, duration, 0.09, "triangle");
+          this.triggerOsc(ctx, freq, startTime, duration, 0.085, "sawtooth", Math.min(3800, freq * 4.5));
+          this.triggerOsc(ctx, freq, startTime, duration, 0.09, "triangle");
         } else {
-          this.triggerVoice(ctx, freq, startTime, duration, 0.15, "triangle");
-          this.triggerVoice(ctx, freq, startTime, duration, 0.03, "sine");
+          this.triggerOsc(ctx, freq, startTime, duration, 0.15, "triangle");
+          this.triggerOsc(ctx, freq, startTime, duration, 0.03, "sine");
         }
       }
 
-      playHtmlAudioFallback(midi, duration = 0.35, delaySec = 0) {
-        if (typeof Audio === "undefined") {
-          this.mode = "visual";
-          this.setStatus("Audio: Visual Fallback", true);
-          return;
-        }
+      playMidiAt(midi, duration = 0.35, startTime = null, highlightDelaySec = 0) {
+        this.highlightMidi(midi, duration, highlightDelaySec);
+        const ctx = this.getReadyContext();
+        if (!ctx) return;
 
-        const runPlay = () => {
-          const freq = 440 * Math.pow(2, (midi - 69) / 12);
-          const clippedDur = Math.min(1.3, Math.max(0.18, duration));
-          const cacheKey = `${midi}-${state.voicePath}-${clippedDur.toFixed(2)}`;
-          let url = this.wavCache.get(cacheKey);
-          if (!url) {
-            url = createWavDataUrl(freq, clippedDur, state.voicePath);
-            if (this.wavCache.size > 96) this.wavCache.clear();
-            this.wavCache.set(cacheKey, url);
-          }
-
-          try {
-            const el = new Audio(url);
-            el.preload = "auto";
-            el.volume = 0.7;
-            this.activeAudios.add(el);
-
-            const cleanup = () => {
-              this.activeAudios.delete(el);
-              el.pause();
-              el.removeAttribute("src");
-            };
-
-            el.addEventListener("ended", cleanup, { once: true });
-            const stopTimer = window.setTimeout(cleanup, (clippedDur + 0.15) * 1000);
-            this.timers.add(stopTimer);
-
-            const playPromise = el.play();
-            if (playPromise && typeof playPromise.catch === "function") {
-              playPromise.then(() => {
-                this.mode = "htmlaudio";
-                this.setStatus("Audio: HTML5 Fallback Active", true);
-              }).catch(() => {
-                cleanup();
-                this.mode = "visual";
-                this.setStatus("Audio: Visual Fallback (Tap to Unmute)", true);
-              });
-            }
-          } catch (_) {
-            this.mode = "visual";
-            this.setStatus("Audio: Visual Fallback", true);
-          }
-        };
-
-        if (delaySec > 0) {
-          this.schedule(runPlay, delaySec);
-        } else {
-          runPlay();
-        }
-      }
-
-      playMidiAt(midi, duration = 0.35, startTime = null, visualDelaySec = 0) {
-        this.pulseVisual(midi, duration, visualDelaySec);
-
-        const ctx = this.ensureContext();
-        const webAudioUsable = ctx && ctx.state === "running";
-
-        if (webAudioUsable) {
-          const freq = 440 * Math.pow(2, (midi - 69) / 12);
-          const when = startTime !== null ? startTime : ctx.currentTime;
-          try {
-            this.renderVoicePath(ctx, freq, when, duration, state.voicePath);
-            return;
-          } catch (_) {
-            this.ctx = null;
-          }
-        }
-
-        // Redundant fallback when Web Audio is not running (e.g., iOS interrupted/suspended/blocked)
-        this.playHtmlAudioFallback(midi, duration, visualDelaySec);
+        const freq = 440 * Math.pow(2, (midi - 69) / 12);
+        const when = startTime !== null ? startTime : ctx.currentTime;
+        this.renderVoice(ctx, freq, when, duration, state.voicePath);
       }
 
       playMidi(midi, duration = 0.35, delay = 0) {
-        const ctx = this.ensureContext();
-        const base = ctx && ctx.state === "running" ? ctx.currentTime + delay : null;
-        this.playMidiAt(midi, duration, base, delay);
+        const ctx = this.getReadyContext();
+        const when = ctx ? ctx.currentTime + delay : null;
+        this.playMidiAt(midi, duration, when, delay);
       }
 
       schedule(fn, delaySec) {
@@ -1138,31 +976,23 @@
           } catch (_) {}
         });
         this.activeNodes.clear();
-
-        this.activeAudios.forEach(el => {
-          try {
-            el.pause();
-            el.currentTime = 0;
-            el.removeAttribute("src");
-          } catch (_) {}
-        });
-        this.activeAudios.clear();
       }
     }
 
-    const audio = new AudioEngine();
+    const audio = new AppleWebAudioEngine();
 
-    // Early gesture & visibility/focus hooks for iOS/iPadOS/iPhone audio reliability
-    ["pointerdown", "touchstart", "touchend"].forEach(evtName => {
+    ["pointerdown", "touchstart"].forEach(evtName => {
       window.addEventListener(evtName, () => {
-        audio.unlockFromGesture();
+        audio.unlock();
       }, { passive: true });
     });
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && audio.ctx) {
         if (audio.ctx.state === "suspended" || audio.ctx.state === "interrupted") {
-          audio.ctx.resume().catch(() => {});
+          audio.ctx.resume().then(() => audio.syncStatus()).catch(() => {});
+        } else {
+          audio.syncStatus();
         }
       }
     });
@@ -1245,22 +1075,21 @@
 
     function playCurrentPattern() {
       audio.stopAll();
-      audio.unlockFromGesture();
+      const ctx = audio.getReadyContext();
+      if (!ctx) return;
       audio.isPlayingSequence = true;
 
       const sc = currentScale();
       const rootMidi = 60 + state.rootPc;
       const midis = buildPatternMidis(sc, rootMidi);
       const stepSec = 0.19;
-      const ctx = audio.ensureContext();
-      const baseTime = ctx && ctx.state === "running" ? ctx.currentTime + 0.02 : null;
+      const baseTime = ctx.currentTime + 0.02;
 
       midis.forEach((midi, i) => {
         const isLast = i === midis.length - 1;
         const offset = i * stepSec;
         const dur = isLast ? 0.48 : 0.32;
-        const when = baseTime !== null ? baseTime + offset : null;
-        audio.playMidiAt(midi, dur, when, offset);
+        audio.playMidiAt(midi, dur, baseTime + offset, offset);
       });
 
       const totalSec = (midis.length - 1) * stepSec + 0.48;
@@ -1271,10 +1100,10 @@
 
     function playDominant7th() {
       audio.stopAll();
-      audio.unlockFromGesture();
+      const ctx = audio.getReadyContext();
+      if (!ctx) return;
       const rootMidi = 60 + state.rootPc;
-      const ctx = audio.ensureContext();
-      const when = ctx && ctx.state === "running" ? ctx.currentTime + 0.01 : null;
+      const when = ctx.currentTime + 0.01;
       [0, 4, 7, 10].forEach(semi => {
         audio.playMidiAt(rootMidi + semi, 0.9, when, 0);
       });
@@ -1282,7 +1111,8 @@
 
     function resolveToTonic() {
       audio.stopAll();
-      audio.unlockFromGesture();
+      const ctx = audio.getReadyContext();
+      if (!ctx) return;
       audio.isPlayingSequence = true;
 
       let domRootMidi = 60 + state.rootPc;
@@ -1294,17 +1124,14 @@
       const resolveDelaySec = 0.78;
       const tonicDur = 1.25;
       const tonicRootMidi = domRootMidi + 7;
-
-      const ctx = audio.ensureContext();
-      const baseTime = ctx && ctx.state === "running" ? ctx.currentTime + 0.02 : null;
+      const baseTime = ctx.currentTime + 0.02;
 
       [0, 4, 7, 10].forEach(semi => {
         audio.playMidiAt(domRootMidi + semi, domDur, baseTime, 0);
       });
 
-      const resolveWhen = baseTime !== null ? baseTime + resolveDelaySec : null;
       [0, 4, 7, 11].forEach(semi => {
-        audio.playMidiAt(tonicRootMidi + semi, tonicDur, resolveWhen, resolveDelaySec);
+        audio.playMidiAt(tonicRootMidi + semi, tonicDur, baseTime + resolveDelaySec, resolveDelaySec);
       });
 
       audio.schedule(() => {
@@ -1382,7 +1209,7 @@
 
       info.querySelectorAll(".note-pill").forEach(pill => {
         pill.addEventListener("click", () => {
-          audio.unlockFromGesture();
+          audio.unlock();
           audio.playMidi(Number(pill.dataset.midi), 0.4, 0);
         });
       });
@@ -1445,7 +1272,7 @@
           el.style.left = `${whiteIndex * whiteStep}px`;
           el.innerHTML = `${noteName}<span class="key-sub">${noteName}${octave}</span>`;
           el.addEventListener("click", () => {
-            audio.unlockFromGesture();
+            audio.unlock();
             audio.playMidi(midi, 0.4, 0);
           });
           piano.appendChild(el);
@@ -1458,7 +1285,7 @@
           el.textContent = noteName;
           el.addEventListener("click", e => {
             e.stopPropagation();
-            audio.unlockFromGesture();
+            audio.unlock();
             audio.playMidi(midi, 0.4, 0);
           });
           piano.appendChild(el);
@@ -1510,6 +1337,7 @@
       renderTabs();
       renderInfo();
       renderPiano();
+      audio.syncStatus();
     }
 
     render();
