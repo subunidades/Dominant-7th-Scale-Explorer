@@ -36,6 +36,7 @@
       color: var(--text);
       line-height: 1.5;
       padding: 24px;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .app {
@@ -108,6 +109,7 @@
       padding: 8px 12px;
       font-size: 0.95rem;
       cursor: pointer;
+      touch-action: manipulation;
       transition: transform 0.06s ease, border-color 0.15s ease, background 0.15s ease;
     }
 
@@ -226,6 +228,7 @@
       min-width: 92px;
       text-align: center;
       cursor: pointer;
+      touch-action: manipulation;
       transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
     }
 
@@ -316,6 +319,7 @@
       border-radius: 12px;
       padding: 18px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .piano-header {
@@ -369,6 +373,8 @@
       height: 170px;
       margin: 0 auto;
       user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
     }
 
     .key-white {
@@ -499,6 +505,14 @@
           <option value="bite">Bite Lead (Sawtooth Filter + Triangle)</option>
         </select>
       </label>
+      <label>
+        Audio Redundancy
+        <select id="audioModeSelect">
+          <option value="auto">Auto (Web Audio + WAV)</option>
+          <option value="webaudio">Web Audio Only</option>
+          <option value="wav">WAV Fallback Only</option>
+        </select>
+      </label>
       <button id="playScaleBtn" class="primary" type="button">Play Pattern</button>
       <button id="playChordBtn" type="button">Play Dominant 7th</button>
       <button id="resolveBtn" type="button">Resolve to I</button>
@@ -549,10 +563,8 @@
     const NOTE_NAMES_FLAT = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
     const NOTE_NAMES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
-    // Semitone offsets from root that belong to the dominant 7th chord skeleton (1, 3, 5, b7)
     const CHORD_TONE_INTERVALS = new Set([0, 4, 7, 10]);
 
-    // Letter step offset (0 = root letter, 1 = 2nd letter, ..., 6 = 7th letter) for each degree label
     const DEGREE_LETTER_OFFSET = {
       "1": 0,
       "♭2": 1,
@@ -574,7 +586,7 @@
       {
         id: "mixolydian",
         name: "Mixolydian",
-        rating: "5.5 / 10",
+        rating: "6.5 / 10",
         formula: "1 - 2 - 3 - 4 - 5 - 6 - ♭7",
         intervals: [0, 2, 4, 5, 7, 9, 10],
         degrees: ["1", "2", "3", "4", "5", "6", "♭7"],
@@ -583,7 +595,7 @@
       {
         id: "lydian-dom",
         name: "Lydian Dominant",
-        rating: "7.8 / 10",
+        rating: "8.5 / 10",
         formula: "1 - 2 - 3 - ♯4 - 5 - 6 - ♭7",
         intervals: [0, 2, 4, 6, 7, 9, 10],
         degrees: ["1", "2", "3", "♯4", "5", "6", "♭7"],
@@ -592,7 +604,7 @@
       {
         id: "lydian-aug-dom",
         name: "Lydian Augmented Dominant",
-        rating: "8.6 / 10",
+        rating: "8.8 / 10",
         formula: "1 - 2 - 3 - ♯4 - ♯5 - 6 - ♭7",
         intervals: [0, 2, 4, 6, 8, 9, 10],
         degrees: ["1", "2", "3", "♯4", "♯5", "6", "♭7"],
@@ -601,7 +613,7 @@
       {
         id: "mixo-b6",
         name: "Mixolydian ♭6",
-        rating: "7.6 / 10",
+        rating: "7.5 / 10",
         formula: "1 - 2 - 3 - 4 - 5 - ♭6 - ♭7",
         intervals: [0, 2, 4, 5, 7, 8, 10],
         degrees: ["1", "2", "3", "4", "5", "♭6", "♭7"],
@@ -610,7 +622,7 @@
       {
         id: "phrygian-dom",
         name: "Phrygian Dominant",
-        rating: "9.4 / 10",
+        rating: "9.0 / 10",
         formula: "1 - ♭2 - 3 - 4 - 5 - ♭6 - ♭7",
         intervals: [0, 1, 4, 5, 7, 8, 10],
         degrees: ["1", "♭2", "3", "4", "5", "♭6", "♭7"],
@@ -619,7 +631,7 @@
       {
         id: "mixo-b2",
         name: "Mixolydian ♭2",
-        rating: "8.2 / 10",
+        rating: "8.0 / 10",
         formula: "1 - ♭2 - 3 - 4 - 5 - 6 - ♭7",
         intervals: [0, 1, 4, 5, 7, 9, 10],
         degrees: ["1", "♭2", "3", "4", "5", "6", "♭7"],
@@ -628,7 +640,7 @@
       {
         id: "lydian-dom-b6",
         name: "Lydian Dominant ♭6",
-        rating: "8.9 / 10",
+        rating: "8.7 / 10",
         formula: "1 - 2 - 3 - ♯4 - 5 - ♭6 - ♭7",
         intervals: [0, 2, 4, 6, 7, 8, 10],
         degrees: ["1", "2", "3", "♯4", "5", "♭6", "♭7"],
@@ -637,7 +649,7 @@
       {
         id: "altered-n6",
         name: "Altered ♮6",
-        rating: "9.0 / 10",
+        rating: "8.8 / 10",
         formula: "1 - ♭2 - ♯2 - 3 - ♭5 - 6 - ♭7",
         intervals: [0, 1, 3, 4, 6, 9, 10],
         degrees: ["1", "♭2", "♯2", "3", "♭5", "6", "♭7"],
@@ -646,7 +658,7 @@
       {
         id: "altered-n5",
         name: "Altered ♮5",
-        rating: "8.7 / 10",
+        rating: "8.4 / 10",
         formula: "1 - ♭2 - ♯2 - 3 - 5 - ♭6 - ♭7",
         intervals: [0, 1, 3, 4, 7, 8, 10],
         degrees: ["1", "♭2", "♯2", "3", "5", "♭6", "♭7"],
@@ -655,7 +667,7 @@
       {
         id: "altered",
         name: "Altered (Super Locrian)",
-        rating: "9.9 / 10",
+        rating: "9.5 / 10",
         formula: "1 - ♭2 - ♭3 - 3 - ♭5 - ♭6 - ♭7",
         intervals: [0, 1, 3, 4, 6, 8, 10],
         degrees: ["1", "♭2", "♭3", "3", "♭5", "♭6", "♭7"],
@@ -664,7 +676,7 @@
       {
         id: "ultralocrian-n3",
         name: "Ultralocrian ♮3",
-        rating: "9.6 / 10",
+        rating: "9.2 / 10",
         formula: "1 - ♭2 - ♯2 - 3 - ♭5 - ♭6 - ♭7",
         intervals: [0, 1, 3, 4, 6, 8, 10],
         degrees: ["1", "♭2", "♯2", "3", "♭5", "♭6", "♭7"],
@@ -677,8 +689,8 @@
       scaleId: "altered",
       voicePath: "dual",
       pattern: "asc",
+      audioMode: "auto",
       showToneRoles: true,
-      // Keyed by pitch class (0..11) -> "sharp" | "flat"
       enharmonicOverrides: {}
     };
 
@@ -761,14 +773,90 @@
       return CHORD_TONE_INTERVALS.has(((semi % 12) + 12) % 12);
     }
 
+    function buildWavBlobUrl(freq, durationSec, mode) {
+      const sampleRate = 22050;
+      const totalSec = Math.max(0.08, Math.min(2.0, durationSec + 0.04));
+      const numSamples = Math.floor(sampleRate * totalSec);
+      const pcm = new Int16Array(numSamples);
+
+      const attackSamples = Math.max(1, Math.floor(sampleRate * 0.015));
+      const releaseStart = Math.max(attackSamples + 1, Math.floor(sampleRate * durationSec));
+      const twoPiFreq = 2 * Math.PI * freq;
+      const fifthFreq = freq * Math.pow(2, 7 / 12);
+
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        let env = 1;
+        if (i < attackSamples) {
+          env = i / attackSamples;
+        } else if (i >= releaseStart) {
+          const rem = Math.max(0, (numSamples - i) / Math.max(1, numSamples - releaseStart));
+          env = rem * rem;
+        }
+
+        const tri = 2 * Math.abs(2 * ((freq * t) - Math.floor((freq * t) + 0.5))) - 1;
+        const sin = Math.sin(twoPiFreq * t);
+        let sample = 0;
+
+        if (mode === "warm") {
+          const fifthSin = Math.sin(2 * Math.PI * fifthFreq * t);
+          sample = sin * 0.24 + fifthSin * 0.04;
+        } else if (mode === "bite") {
+          const saw = 2 * ((freq * t) - Math.floor((freq * t) + 0.5));
+          sample = saw * 0.12 + tri * 0.14;
+        } else {
+          sample = tri * 0.24 + sin * 0.05;
+        }
+
+        const val = Math.max(-1, Math.min(1, sample * env));
+        pcm[i] = val < 0 ? val * 0x8000 : val * 0x7fff;
+      }
+
+      const dataBytes = pcm.length * 2;
+      const buffer = new ArrayBuffer(44 + dataBytes);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + dataBytes, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, dataBytes, true);
+
+      for (let i = 0; i < pcm.length; i++) {
+        view.setInt16(44 + i * 2, pcm[i], true);
+      }
+
+      const blob = new Blob([buffer], { type: "audio/wav" });
+      return URL.createObjectURL(blob);
+    }
+
     class AudioEngine {
       constructor() {
         this.ctx = null;
         this.masterGain = null;
         this.activeNodes = new Set();
+        this.activeAudioEls = new Set();
+        this.wavCache = new Map();
         this.timers = new Set();
         this.usingFallback = false;
+        this.fallbackKind = "none"; // "none" | "wav" | "visual"
         this.isPlayingSequence = false;
+        this.unlocked = false;
+        this.installIosLifecycleHooks();
       }
 
       setStatus(text, isFallback = false) {
@@ -776,7 +864,129 @@
         statusEl.classList.toggle("fallback", isFallback);
       }
 
-      ensureContext() {
+      installIosLifecycleHooks() {
+        const unlock = () => {
+          this.unlocked = true;
+          if (state.audioMode !== "wav") {
+            const ctx = this.ensureContext(true);
+            if (ctx && (ctx.state === "suspended" || ctx.state === "interrupted")) {
+              ctx.resume().then(() => {
+                if (state.audioMode !== "wav") {
+                  this.usingFallback = false;
+                  this.fallbackKind = "none";
+                  this.setStatus("Audio: Web Audio Active", false);
+                }
+              }).catch(() => {});
+            }
+          }
+        };
+
+        window.addEventListener("pointerdown", unlock, { passive: true });
+        window.addEventListener("touchstart", unlock, { passive: true });
+        window.addEventListener("keydown", unlock, { passive: true });
+
+        const recoverOnReturn = () => {
+          if (document.visibilityState === "hidden") return;
+          if (state.audioMode === "wav") {
+            this.usingFallback = true;
+            this.fallbackKind = "wav";
+            this.setStatus("Audio: WAV Fallback Active", true);
+            return;
+          }
+          if (this.ctx && (this.ctx.state === "suspended" || this.ctx.state === "interrupted")) {
+            this.ctx.resume().then(() => {
+              this.usingFallback = false;
+              this.fallbackKind = "none";
+              this.setStatus("Audio: Web Audio Active", false);
+            }).catch(() => {
+              this.activateWavFallback();
+            });
+          }
+        };
+
+        document.addEventListener("visibilitychange", recoverOnReturn);
+        window.addEventListener("pageshow", recoverOnReturn);
+        window.addEventListener("focus", recoverOnReturn);
+      }
+
+      activateWavFallback(reasonLabel = "Audio: WAV Fallback Active") {
+        this.usingFallback = true;
+        this.fallbackKind = "wav";
+        this.setStatus(reasonLabel, true);
+      }
+
+      activateVisualFallback() {
+        this.usingFallback = true;
+        this.fallbackKind = "visual";
+        this.setStatus("Audio: Visual Fallback", true);
+      }
+
+      getWavUrl(freq, duration, mode) {
+        const bucketDur = Math.round(duration * 20) / 20;
+        const bucketFreq = Math.round(freq * 10) / 10;
+        const key = `${mode}:${bucketFreq}:${bucketDur}`;
+        if (!this.wavCache.has(key)) {
+          if (this.wavCache.size > 160) {
+            const firstKey = this.wavCache.keys().next().value;
+            const oldUrl = this.wavCache.get(firstKey);
+            if (oldUrl) URL.revokeObjectURL(oldUrl);
+            this.wavCache.delete(firstKey);
+          }
+          this.wavCache.set(key, buildWavBlobUrl(bucketFreq, bucketDur, mode));
+        }
+        return this.wavCache.get(key);
+      }
+
+      playWavFallback(freq, duration) {
+        try {
+          const url = this.getWavUrl(freq, duration, state.voicePath);
+          const audioEl = new Audio(url);
+          audioEl.volume = 0.85;
+          audioEl.playsInline = true;
+          this.activeAudioEls.add(audioEl);
+
+          const cleanup = () => {
+            this.activeAudioEls.delete(audioEl);
+            try {
+              audioEl.pause();
+              audioEl.src = "";
+            } catch (_) {}
+          };
+
+          audioEl.addEventListener("ended", cleanup, { once: true });
+          audioEl.addEventListener("error", () => {
+            cleanup();
+            this.activateVisualFallback();
+          }, { once: true });
+
+          const playPromise = audioEl.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {
+              cleanup();
+              this.activateVisualFallback();
+            });
+          }
+
+          const stopTimer = window.setTimeout(() => {
+            this.timers.delete(stopTimer);
+            cleanup();
+          }, Math.ceil((duration + 0.08) * 1000));
+          this.timers.add(stopTimer);
+
+          if (this.fallbackKind !== "visual") {
+            this.activateWavFallback();
+          }
+        } catch (_) {
+          this.activateVisualFallback();
+        }
+      }
+
+      ensureContext(silent = false) {
+        if (state.audioMode === "wav") {
+          if (!silent) this.activateWavFallback();
+          return null;
+        }
+
         if (this.ctx && this.ctx.state === "closed") {
           this.ctx = null;
           this.masterGain = null;
@@ -785,8 +995,7 @@
         if (!this.ctx) {
           const Ctx = window.AudioContext || window.webkitAudioContext;
           if (!Ctx) {
-            this.usingFallback = true;
-            this.setStatus("Audio: Visual Fallback", true);
+            if (!silent) this.activateWavFallback("Audio: WAV Fallback (No Web Audio)");
             return null;
           }
 
@@ -801,17 +1010,32 @@
 
             this.masterGain.connect(compressor);
             compressor.connect(this.ctx.destination);
-            this.usingFallback = false;
-            this.setStatus("Audio: Web Audio Active", false);
+
+            if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
+              this.ctx.resume().catch(() => {});
+            }
+
+            if (state.audioMode === "auto" && (this.ctx.state === "suspended" || this.ctx.state === "interrupted")) {
+              if (!silent) {
+                this.activateWavFallback("Audio: WAV Redundancy (iOS Unlock)");
+              }
+            } else {
+              this.usingFallback = false;
+              this.fallbackKind = "none";
+              if (!silent) this.setStatus("Audio: Web Audio Active", false);
+            }
           } catch (err) {
-            this.usingFallback = true;
-            this.setStatus("Audio: Visual Fallback", true);
+            if (!silent) this.activateWavFallback("Audio: WAV Fallback (Init Error)");
             return null;
           }
-        }
-
-        if (this.ctx.state === "suspended") {
-          this.ctx.resume().catch(() => {});
+        } else if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
+          this.ctx.resume().then(() => {
+            if (state.audioMode !== "wav" && this.ctx && this.ctx.state === "running") {
+              this.usingFallback = false;
+              this.fallbackKind = "none";
+              if (!silent) this.setStatus("Audio: Web Audio Active", false);
+            }
+          }).catch(() => {});
         }
 
         return this.ctx;
@@ -894,24 +1118,72 @@
 
       playMidiAt(midi, duration = 0.35, startTime = null, visualDelaySec = 0) {
         this.pulseVisual(midi, duration, visualDelaySec);
+        const freq = 440 * Math.pow(2, (midi - 69) / 12);
+
+        if (state.audioMode === "wav") {
+          if (visualDelaySec > 0) {
+            this.schedule(() => this.playWavFallback(freq, duration), visualDelaySec);
+          } else {
+            this.playWavFallback(freq, duration);
+          }
+          return;
+        }
 
         const ctx = this.ensureContext();
-        if (!ctx) return;
+        if (!ctx) {
+          if (state.audioMode === "auto") {
+            if (visualDelaySec > 0) {
+              this.schedule(() => this.playWavFallback(freq, duration), visualDelaySec);
+            } else {
+              this.playWavFallback(freq, duration);
+            }
+          } else {
+            this.activateVisualFallback();
+          }
+          return;
+        }
 
-        const freq = 440 * Math.pow(2, (midi - 69) / 12);
+        const isRunning = ctx.state === "running";
+        if (!isRunning && state.audioMode === "auto") {
+          if (visualDelaySec > 0) {
+            this.schedule(() => {
+              if (this.ctx && this.ctx.state === "running") {
+                try {
+                  this.renderVoicePath(this.ctx, freq, this.ctx.currentTime, duration, state.voicePath);
+                  this.usingFallback = false;
+                  this.fallbackKind = "none";
+                  this.setStatus("Audio: Web Audio Active", false);
+                  return;
+                } catch (_) {}
+              }
+              this.playWavFallback(freq, duration);
+            }, visualDelaySec);
+          } else {
+            this.playWavFallback(freq, duration);
+          }
+          return;
+        }
+
         const when = startTime !== null ? startTime : ctx.currentTime;
 
         try {
           this.renderVoicePath(ctx, freq, when, duration, state.voicePath);
+          this.usingFallback = false;
+          this.fallbackKind = "none";
+          this.setStatus("Audio: Web Audio Active", false);
         } catch (_) {
           this.ctx = null;
           const retryCtx = this.ensureContext();
-          if (retryCtx) {
+          if (retryCtx && retryCtx.state === "running") {
             try {
               this.triggerVoice(retryCtx, freq, retryCtx.currentTime, duration, 0.15, "triangle");
-            } catch (__) {
-              this.setStatus("Audio: Recovery Mode", true);
-            }
+              return;
+            } catch (__) {}
+          }
+          if (state.audioMode === "auto") {
+            this.playWavFallback(freq, duration);
+          } else {
+            this.activateVisualFallback();
           }
         }
       }
@@ -944,6 +1216,14 @@
           } catch (_) {}
         });
         this.activeNodes.clear();
+
+        this.activeAudioEls.forEach(el => {
+          try {
+            el.pause();
+            el.src = "";
+          } catch (_) {}
+        });
+        this.activeAudioEls.clear();
       }
     }
 
@@ -972,6 +1252,17 @@
     const voiceSelect = document.getElementById("voiceSelect");
     voiceSelect.addEventListener("change", e => {
       state.voicePath = e.target.value;
+    });
+
+    const audioModeSelect = document.getElementById("audioModeSelect");
+    audioModeSelect.addEventListener("change", e => {
+      audio.stopAll();
+      state.audioMode = e.target.value;
+      if (state.audioMode === "wav") {
+        audio.activateWavFallback();
+      } else {
+        audio.ensureContext();
+      }
     });
 
     const roleToggleBtn = document.getElementById("roleToggleBtn");
@@ -1034,7 +1325,7 @@
       const midis = buildPatternMidis(sc, rootMidi);
       const stepSec = 0.19;
       const ctx = audio.ensureContext();
-      const baseTime = ctx ? ctx.currentTime + 0.02 : null;
+      const baseTime = ctx && ctx.state === "running" ? ctx.currentTime + 0.02 : null;
 
       midis.forEach((midi, i) => {
         const isLast = i === midis.length - 1;
@@ -1054,7 +1345,7 @@
       audio.stopAll();
       const rootMidi = 60 + state.rootPc;
       const ctx = audio.ensureContext();
-      const when = ctx ? ctx.currentTime + 0.01 : null;
+      const when = ctx && ctx.state === "running" ? ctx.currentTime + 0.01 : null;
       [0, 4, 7, 10].forEach(semi => {
         audio.playMidiAt(rootMidi + semi, 0.9, when, 0);
       });
@@ -1075,7 +1366,7 @@
       const tonicRootMidi = domRootMidi + 7;
 
       const ctx = audio.ensureContext();
-      const baseTime = ctx ? ctx.currentTime + 0.02 : null;
+      const baseTime = ctx && ctx.state === "running" ? ctx.currentTime + 0.02 : null;
 
       [0, 4, 7, 10].forEach(semi => {
         audio.playMidiAt(domRootMidi + semi, domDur, baseTime, 0);
@@ -1100,7 +1391,7 @@
         btn.className = "tab" + (sc.id === state.scaleId ? " active" : "");
         btn.innerHTML = `
           <span class="tab-name">${idx + 1}. ${sc.name}</span>
-          <span class="tab-meta">Brutality: ${sc.rating}</span>
+          <span class="tab-meta">Badass: ${sc.rating}</span>
         `;
         btn.addEventListener("click", () => {
           audio.stopAll();
@@ -1152,7 +1443,7 @@
           </div>
           <div class="info-actions">
             ${hasOverrides ? `<button type="button" class="reset-spell-btn" id="resetSpellBtn">Reset Spellings</button>` : ""}
-            <span class="badge">Metal Index: ${sc.rating}</span>
+            <span class="badge">Badassness: ${sc.rating}</span>
           </div>
         </div>
         <p class="vibe">${sc.vibe}</p>
