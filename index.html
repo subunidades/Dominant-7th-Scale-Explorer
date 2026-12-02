@@ -685,6 +685,15 @@
 
     const statusEl = document.getElementById("audioStatus");
 
+    function configureAudioSession() {
+      try {
+        if ("audioSession" in navigator && navigator.audioSession) {
+          navigator.audioSession.type = "playback";
+        }
+      } catch (_) {}
+    }
+    configureAudioSession();
+
     function getRootObj() {
       return ROOTS.find(r => r.pc === state.rootPc) || ROOTS[0];
     }
@@ -764,6 +773,7 @@
         this.activeNodes = new Set();
         this.timers = new Set();
         this.isPlayingSequence = false;
+        this.resumePromise = null;
       }
 
       syncStatus() {
@@ -796,7 +806,7 @@
         compressor.ratio.value = 6;
 
         const masterGain = ctx.createGain();
-        masterGain.gain.value = 0.78;
+        masterGain.gain.value = 0.85;
 
         masterGain.connect(compressor);
         compressor.connect(ctx.destination);
@@ -812,20 +822,7 @@
         return ctx;
       }
 
-      /**
-       * Call synchronously inside user gesture handlers so mobile and desktop browsers unlock audio.
-       */
-      unlock() {
-        const ctx = (this.ctx && this.ctx.state !== "closed")
-          ? this.ctx
-          : this.createContext();
-        if (!ctx) return null;
-
-        if (ctx.state === "suspended" || ctx.state === "interrupted") {
-          ctx.resume().then(() => this.syncStatus()).catch(() => {});
-        }
-
-        // 1-frame silent buffer nudge to activate the audio output path
+      nudgeSilentBuffer(ctx) {
         try {
           const buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
           const source = ctx.createBufferSource();
@@ -833,16 +830,50 @@
           source.connect(this.masterGain || ctx.destination);
           source.start(0);
         } catch (_) {}
+      }
+
+      /**
+       * Call synchronously inside user gesture handlers so iOS and Android unlock audio.
+       */
+      unlock() {
+        configureAudioSession();
+        const ctx = (this.ctx && this.ctx.state !== "closed")
+          ? this.ctx
+          : this.createContext();
+        if (!ctx) return null;
+
+        this.nudgeSilentBuffer(ctx);
+
+        if (ctx.state === "suspended" || ctx.state === "interrupted") {
+          this.resumeContext(ctx);
+        }
 
         this.syncStatus();
         return ctx;
       }
 
-      getReadyContext() {
+      resumeContext(ctx) {
+        if (!ctx || ctx.state === "running" || ctx.state === "closed") {
+          this.syncStatus();
+          return Promise.resolve(ctx);
+        }
+        if (!this.resumePromise) {
+          this.resumePromise = ctx.resume()
+            .catch(() => {})
+            .finally(() => {
+              this.resumePromise = null;
+              this.syncStatus();
+            });
+        }
+        return this.resumePromise.then(() => ctx);
+      }
+
+      async getReadyContext() {
         const ctx = this.unlock();
         if (!ctx) return null;
         if (ctx.state === "suspended" || ctx.state === "interrupted") {
-          ctx.resume().then(() => this.syncStatus()).catch(() => {});
+          await this.resumeContext(ctx);
+          this.nudgeSilentBuffer(ctx);
         }
         return ctx;
       }
@@ -921,20 +952,20 @@
         }
       }
 
-      playMidiAt(midi, duration = 0.35, startTime = null, highlightDelaySec = 0) {
+      playMidiAt(ctx, midi, duration = 0.35, startTime = null, highlightDelaySec = 0) {
         this.highlightMidi(midi, duration, highlightDelaySec);
-        const ctx = this.getReadyContext();
         if (!ctx) return;
 
         const freq = 440 * Math.pow(2, (midi - 69) / 12);
-        const when = startTime !== null ? startTime : ctx.currentTime;
+        const when = startTime !== null ? Math.max(ctx.currentTime, startTime) : ctx.currentTime;
         this.renderVoice(ctx, freq, when, duration, state.voicePath);
       }
 
-      playMidi(midi, duration = 0.35, delay = 0) {
-        const ctx = this.getReadyContext();
-        const when = ctx ? ctx.currentTime + delay : null;
-        this.playMidiAt(midi, duration, when, delay);
+      async playMidi(midi, duration = 0.35, delay = 0) {
+        this.highlightMidi(midi, duration, delay);
+        const ctx = await this.getReadyContext();
+        if (!ctx) return;
+        this.playMidiAt(ctx, midi, duration, ctx.currentTime + delay, delay);
       }
 
       schedule(fn, delaySec) {
@@ -964,21 +995,29 @@
 
     const audio = new WebAudioEngine();
 
-    ["pointerdown", "touchstart"].forEach(evtName => {
+    ["pointerdown", "touchstart", "click"].forEach(evtName => {
       window.addEventListener(evtName, () => {
         audio.unlock();
       }, { passive: true });
     });
 
+    function recoverAudioOnReturn() {
+      configureAudioSession();
+      if (!audio.ctx) return;
+      if (audio.ctx.state === "suspended" || audio.ctx.state === "interrupted") {
+        audio.resumeContext(audio.ctx);
+      } else {
+        audio.syncStatus();
+      }
+    }
+
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && audio.ctx) {
-        if (audio.ctx.state === "suspended" || audio.ctx.state === "interrupted") {
-          audio.ctx.resume().then(() => audio.syncStatus()).catch(() => {});
-        } else {
-          audio.syncStatus();
-        }
+      if (document.visibilityState === "visible") {
+        recoverAudioOnReturn();
       }
     });
+
+    window.addEventListener("pageshow", recoverAudioOnReturn);
 
     const rootSelect = document.getElementById("rootSelect");
     ROOTS.forEach(r => {
@@ -1056,9 +1095,9 @@
       return fullAsc;
     }
 
-    function playCurrentPattern() {
+    async function playCurrentPattern() {
       audio.stopAll();
-      const ctx = audio.getReadyContext();
+      const ctx = await audio.getReadyContext();
       if (!ctx) return;
       audio.isPlayingSequence = true;
 
@@ -1072,7 +1111,7 @@
         const isLast = i === midis.length - 1;
         const offset = i * stepSec;
         const dur = isLast ? 0.48 : 0.32;
-        audio.playMidiAt(midi, dur, baseTime + offset, offset);
+        audio.playMidiAt(ctx, midi, dur, baseTime + offset, offset);
       });
 
       const totalSec = (midis.length - 1) * stepSec + 0.48;
@@ -1081,20 +1120,20 @@
       }, totalSec);
     }
 
-    function playDominant7th() {
+    async function playDominant7th() {
       audio.stopAll();
-      const ctx = audio.getReadyContext();
+      const ctx = await audio.getReadyContext();
       if (!ctx) return;
       const rootMidi = 60 + state.rootPc;
       const when = ctx.currentTime + 0.01;
       [0, 4, 7, 10].forEach(semi => {
-        audio.playMidiAt(rootMidi + semi, 0.9, when, 0);
+        audio.playMidiAt(ctx, rootMidi + semi, 0.9, when, 0);
       });
     }
 
-    function resolveToTonic() {
+    async function resolveToTonic() {
       audio.stopAll();
-      const ctx = audio.getReadyContext();
+      const ctx = await audio.getReadyContext();
       if (!ctx) return;
       audio.isPlayingSequence = true;
 
@@ -1110,11 +1149,11 @@
       const baseTime = ctx.currentTime + 0.02;
 
       [0, 4, 7, 10].forEach(semi => {
-        audio.playMidiAt(domRootMidi + semi, domDur, baseTime, 0);
+        audio.playMidiAt(ctx, domRootMidi + semi, domDur, baseTime, 0);
       });
 
       [0, 4, 7, 11].forEach(semi => {
-        audio.playMidiAt(tonicRootMidi + semi, tonicDur, baseTime + resolveDelaySec, resolveDelaySec);
+        audio.playMidiAt(ctx, tonicRootMidi + semi, tonicDur, baseTime + resolveDelaySec, resolveDelaySec);
       });
 
       audio.schedule(() => {
@@ -1192,7 +1231,6 @@
 
       info.querySelectorAll(".note-pill").forEach(pill => {
         pill.addEventListener("click", () => {
-          audio.unlock();
           audio.playMidi(Number(pill.dataset.midi), 0.4, 0);
         });
       });
@@ -1259,7 +1297,6 @@
           el.style.left = `${whiteIndex * whiteStep}px`;
           el.innerHTML = `${noteName}<span class="key-sub">${noteName}${octave}</span>`;
           el.addEventListener("click", () => {
-            audio.unlock();
             audio.playMidi(midi, 0.4, 0);
           });
           piano.appendChild(el);
@@ -1272,7 +1309,6 @@
           el.textContent = noteName;
           el.addEventListener("click", e => {
             e.stopPropagation();
-            audio.unlock();
             audio.playMidi(midi, 0.4, 0);
           });
           piano.appendChild(el);
