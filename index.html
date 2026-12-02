@@ -739,17 +739,20 @@
       return getRootObj().preferSharps ? NOTE_NAMES_SHARP[normalized] : NOTE_NAMES_FLAT[normalized];
     }
 
-    function togglePitchEnharmonic(pc) {
+    function togglePitchEnharmonic(pc, degree = null, semi = null) {
       const normalized = ((pc % 12) + 12) % 12;
-      const currentName = formatPitchClass(normalized);
       const sharpName = NOTE_NAMES_SHARP[normalized];
       const flatName = NOTE_NAMES_FLAT[normalized];
 
+      if (sharpName === flatName) return;
+
+      const currentShown = formatPitchClass(normalized, degree, semi);
       const currentMode = state.enharmonicOverrides[normalized];
+
       if (!currentMode) {
-        state.enharmonicOverrides[normalized] = currentName === sharpName ? "flat" : "sharp";
+        state.enharmonicOverrides[normalized] = currentShown === sharpName ? "flat" : "sharp";
       } else if (currentMode === "sharp") {
-        state.enharmonicOverrides[normalized] = flatName !== sharpName ? "flat" : "sharp";
+        state.enharmonicOverrides[normalized] = currentShown === flatName ? "sharp" : "flat";
       } else {
         delete state.enharmonicOverrides[normalized];
       }
@@ -1174,7 +1177,7 @@
             <span class="semi">+${semi} st</span>
             ${roleBadge}
             <div>
-              <button type="button" class="enh-btn ${isCustom ? "custom" : ""}" data-pc="${pc}" title="Toggle enharmonic spelling for ${noteLabel}">♯/♭</button>
+              <button type="button" class="enh-btn ${isCustom ? "custom" : ""}" data-pc="${pc}" data-deg="${deg}" data-semi="${semi}" title="Toggle enharmonic spelling for ${noteLabel}">♯/♭</button>
             </div>
           </div>
         `;
@@ -1205,7 +1208,11 @@
       info.querySelectorAll(".enh-btn").forEach(btn => {
         btn.addEventListener("click", e => {
           e.stopPropagation();
-          togglePitchEnharmonic(Number(btn.dataset.pc));
+          togglePitchEnharmonic(
+            Number(btn.dataset.pc),
+            btn.dataset.deg,
+            Number(btn.dataset.semi)
+          );
         });
       });
 
