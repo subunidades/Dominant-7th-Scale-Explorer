@@ -13,6 +13,8 @@
       --muted: #9aa3b2;
       --accent: #ff5a36;
       --accent-soft: rgba(255, 90, 54, 0.16);
+      --bonus: #c084fc;
+      --bonus-soft: rgba(192, 132, 252, 0.15);
       --chord-tone: #38bdf8;
       --chord-soft: rgba(56, 189, 248, 0.16);
       --gold: #ffb84d;
@@ -149,6 +151,23 @@
       gap: 10px;
     }
 
+    .bonus-section {
+      display: grid;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .bonus-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--bonus);
+    }
+
     .tab {
       text-align: left;
       background: var(--panel);
@@ -163,6 +182,17 @@
     .tab.active {
       border-color: var(--accent);
       background: var(--accent-soft);
+    }
+
+    .tab.bonus-tab {
+      background: var(--panel-2);
+      border-style: dashed;
+    }
+
+    .tab.bonus-tab.active {
+      border-style: solid;
+      border-color: var(--bonus);
+      background: var(--bonus-soft);
     }
 
     .tab-name {
@@ -216,6 +246,12 @@
       border-radius: 999px;
       font-weight: 700;
       font-size: 0.85rem;
+    }
+
+    .badge.bonus-badge {
+      background: var(--bonus-soft);
+      color: #e9d5ff;
+      border-color: rgba(192, 132, 252, 0.45);
     }
 
     .notes-strip {
@@ -519,7 +555,12 @@
       <button id="stopAudioBtn" type="button">Stop</button>
     </section>
 
-    <section class="scale-tabs" id="scaleTabs" aria-label="Scale selector"></section>
+    <section class="scale-tabs" id="scaleTabs" aria-label="Dominant scale selector"></section>
+
+    <section class="bonus-section" aria-label="Bonus non-dominant extreme mode">
+      <span class="bonus-label">Bonus / Non-Dominant Mode (7th Mode of Harmonic Minor · Uses 𝄫7)</span>
+      <div id="bonusScaleTab"></div>
+    </section>
 
     <div class="info-card" id="scaleInfo"></div>
 
@@ -571,6 +612,7 @@
       "♯2": 1,
       "♭3": 2,
       "3": 2,
+      "♭4": 3,
       "4": 3,
       "♯4": 3,
       "♭5": 3,
@@ -578,7 +620,8 @@
       "♯5": 4,
       "♭6": 5,
       "6": 5,
-      "♭7": 6
+      "♭7": 6,
+      "𝄫7": 6
     };
 
     const SCALES = [
@@ -674,6 +717,19 @@
       }
     ];
 
+    const BONUS_SCALES = [
+      {
+        id: "ultra-locrian",
+        name: "Ultra Locrian (Super Locrian 𝄫7)",
+        rating: "Bonus / Extreme",
+        isBonus: true,
+        formula: "1 - ♭2 - ♭3 - ♭4 - ♭5 - ♭6 - 𝄫7",
+        intervals: [0, 1, 3, 5, 6, 8, 9],
+        degrees: ["1", "♭2", "♭3", "♭4", "♭5", "♭6", "𝄫7"],
+        vibe: "Bonus non-dominant mode (7th mode of harmonic minor): uses 𝄫7 (+9 st) rather than a dominant ♭7, delivering dense diminished and minor-second dissonance."
+      }
+    ];
+
     let state = {
       rootPc: 0,
       scaleId: "altered",
@@ -706,6 +762,7 @@
       if (d === 2) return "##";
       if (d === -1) return "b";
       if (d === -2) return "bb";
+      if (d === -3) return "bbb";
       return d > 0 ? "#".repeat(d) : "b".repeat(Math.abs(d));
     }
 
@@ -832,9 +889,6 @@
         } catch (_) {}
       }
 
-      /**
-       * Call synchronously inside user gesture handlers so iOS and Android unlock audio.
-       */
       unlock() {
         configureAudioSession();
         const ctx = (this.ctx && this.ctx.state !== "closed")
@@ -1059,7 +1113,7 @@
     });
 
     function currentScale() {
-      return SCALES.find(s => s.id === state.scaleId) || SCALES[0];
+      return [...SCALES, ...BONUS_SCALES].find(s => s.id === state.scaleId) || SCALES[0];
     }
 
     function scaleSoundedEntries() {
@@ -1180,6 +1234,25 @@
         });
         wrap.appendChild(btn);
       });
+
+      const bonusWrap = document.getElementById("bonusScaleTab");
+      bonusWrap.innerHTML = "";
+      BONUS_SCALES.forEach(sc => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab bonus-tab" + (sc.id === state.scaleId ? " active" : "");
+        btn.innerHTML = `
+          <span class="tab-name">Bonus: ${sc.name}</span>
+          <span class="tab-meta">${sc.rating} · Non-Dominant</span>
+        `;
+        btn.addEventListener("click", () => {
+          audio.stopAll();
+          state.scaleId = sc.id;
+          state.enharmonicOverrides = {};
+          render();
+        });
+        bonusWrap.appendChild(btn);
+      });
     }
 
     function renderInfo() {
@@ -1214,6 +1287,9 @@
         `;
       }).join("");
 
+      const badgeText = sc.isBonus ? sc.rating : `Metal Index: ${sc.rating}`;
+      const badgeClass = sc.isBonus ? "badge bonus-badge" : "badge";
+
       info.innerHTML = `
         <div class="info-top">
           <div>
@@ -1222,7 +1298,7 @@
           </div>
           <div class="info-actions">
             ${hasOverrides ? `<button type="button" class="reset-spell-btn" id="resetSpellBtn">Reset Spellings</button>` : ""}
-            <span class="badge">Metal Index: ${sc.rating}</span>
+            <span class="${badgeClass}">${badgeText}</span>
           </div>
         </div>
         <p class="vibe">${sc.vibe}</p>
