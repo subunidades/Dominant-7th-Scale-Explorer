@@ -611,7 +611,7 @@
       },
       {
         id: "mixo-b6",
-        name: "Mixolydian ♭6",
+        name: "Mixolydian ♭6 (Aeolian Dominant)",
         rating: "7.6 / 10",
         formula: "1 - 2 - 3 - 4 - 5 - ♭6 - ♭7",
         intervals: [0, 2, 4, 5, 7, 8, 10],
@@ -771,10 +771,7 @@
       return CHORD_TONE_INTERVALS.has(((semi % 12) + 12) % 12);
     }
 
-    /**
-     * Apple WebKit Web Audio Engine (iOS / iPadOS / iPhone / macOS Safari)
-     */
-    class AppleWebAudioEngine {
+    class WebAudioEngine {
       constructor() {
         this.ctx = null;
         this.masterGain = null;
@@ -786,20 +783,20 @@
       syncStatus() {
         statusEl.classList.remove("ready", "interrupted");
         if (!this.ctx) {
-          statusEl.textContent = "Apple Web Audio: Tap to Unlock";
+          statusEl.textContent = "Web Audio: Tap to Unlock";
           return;
         }
         if (this.ctx.state === "running") {
-          statusEl.textContent = `Apple Web Audio: Running (${Math.round(this.ctx.sampleRate / 1000 * 10) / 10} kHz)`;
+          statusEl.textContent = `Web Audio: Running (${Math.round(this.ctx.sampleRate / 1000 * 10) / 10} kHz)`;
           statusEl.classList.add("ready");
         } else if (this.ctx.state === "interrupted") {
-          statusEl.textContent = "Apple Web Audio: Interrupted — Tap to Resume";
+          statusEl.textContent = "Web Audio: Interrupted — Tap to Resume";
           statusEl.classList.add("interrupted");
         } else if (this.ctx.state === "suspended") {
-          statusEl.textContent = "Apple Web Audio: Suspended — Tap to Resume";
+          statusEl.textContent = "Web Audio: Suspended — Tap to Resume";
           statusEl.classList.add("interrupted");
         } else {
-          statusEl.textContent = `Apple Web Audio: ${this.ctx.state}`;
+          statusEl.textContent = `Web Audio: ${this.ctx.state}`;
         }
       }
 
@@ -830,7 +827,7 @@
       }
 
       /**
-       * Call synchronously inside user gesture handlers so iOS/iPadOS Safari unlocks audio.
+       * Call synchronously inside user gesture handlers so mobile and desktop browsers unlock audio.
        */
       unlock() {
         const ctx = (this.ctx && this.ctx.state !== "closed")
@@ -842,7 +839,7 @@
           ctx.resume().then(() => this.syncStatus()).catch(() => {});
         }
 
-        // 1-frame silent buffer nudge to activate Apple's audio output path
+        // 1-frame silent buffer nudge to activate the audio output path
         try {
           const buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
           const source = ctx.createBufferSource();
@@ -979,7 +976,7 @@
       }
     }
 
-    const audio = new AppleWebAudioEngine();
+    const audio = new WebAudioEngine();
 
     ["pointerdown", "touchstart"].forEach(evtName => {
       window.addEventListener(evtName, () => {
