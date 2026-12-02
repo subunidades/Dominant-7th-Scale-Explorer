@@ -747,15 +747,7 @@
       if (sharpName === flatName) return;
 
       const currentShown = formatPitchClass(normalized, degree, semi);
-      const currentMode = state.enharmonicOverrides[normalized];
-
-      if (!currentMode) {
-        state.enharmonicOverrides[normalized] = currentShown === sharpName ? "flat" : "sharp";
-      } else if (currentMode === "sharp") {
-        state.enharmonicOverrides[normalized] = currentShown === flatName ? "sharp" : "flat";
-      } else {
-        delete state.enharmonicOverrides[normalized];
-      }
+      state.enharmonicOverrides[normalized] = currentShown === sharpName ? "flat" : "sharp";
 
       renderInfo();
       renderPiano();
